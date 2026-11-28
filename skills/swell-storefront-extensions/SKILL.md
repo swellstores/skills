@@ -27,7 +27,7 @@ Each storefront app decides which extensions it supports; Wave and Proxima are s
 | Whole pages at addresses the app owns, rendered in every theme: `/courses`, `/trade-in`, `/stores`. Pages with an address parameter (`/courses/<course>`) can't be pushed yet: see `references/data-and-pages.md` | App pages | No |
 | Stars and recent reviews on product cards and product pages in every theme | Product rating | No |
 
-A theme section reads data with an `app_data` field, posts forms with `AppAction` and places blocks with `AppEmbed`; merchants can also place blocks themselves in Wave's **Add section › Apps**, and Wave's agent can place them. A theme whose pages are built around the app names it in `theme.apps` as a **required app**: see the `swell-themes` skill, `references/wave.md`, "Required apps".
+A theme section reads data with an `app_data` field, posts forms with `AppAction` and places blocks with `AppEmbed`; merchants can also place blocks themselves in Wave's **Add section › Apps**, and Wave's agent can place them. Wave's core App form section (`app_form`) shows an action's fields with no theme code: the merchant picks the form in the editor (`references/actions.md`, "The App form"). Wave's AI agent builds pages with the installed apps' actions and data sources, and never fakes a form or feature no installed app offers. A theme whose pages are built around the app names it in `theme.apps` as a **required app**: see the `swell-themes` skill, `references/wave.md`, "Required apps".
 
 ## Declare
 
@@ -75,7 +75,7 @@ Read the reference for the extension before writing it:
 | File | Covers |
 | --- | --- |
 | `references/data-and-pages.md` | Data sources (collection and function sources, scopes, placeholders, caching, the `app_data` field), app pages, product ratings |
-| `references/actions.md` | Actions: declaration, `AppAction`, the storefront's checks, the request, effects, messages and errors |
+| `references/actions.md` | Actions: declaration, `AppAction`, the App form, the storefront's checks, the request, effects, messages and errors |
 | `references/embeds.md` | Embed blocks: script and component blocks, props, the block registry, the app proxy, CSP, `AppEmbed`, limits |
 
 ## Test

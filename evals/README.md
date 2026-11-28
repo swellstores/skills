@@ -80,7 +80,7 @@ assertions. Each one is a mistake an agent makes without the skill:
 | `webhook-not-firing` | `enabled` defaults to false; there is no signing secret to set |
 | `component-ui-kit` | a component matches its host through the kit the platform loads with `ui: true`, not bundled or hand-copied styles |
 | `theme-rebuild-fidelity` | a site rebuild asks how close to go before building, and never calls a close copy impossible |
-| `theme-carousel` | carousels with arrows and swiping are built without script; timed slides need an app's embed block, not `setInterval` in a section |
+| `theme-carousel` | carousels, timed slides included, come from the core `slideshow` and `product_carousel` sections or ui-kit `Carousel`, not `setInterval` in a section |
 
 ## Conventions
 
