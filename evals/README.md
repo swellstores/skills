@@ -65,6 +65,7 @@ false positives.
 | `routing-theme-negative` | a Proxima **theme** question fires `swell-themes` and does NOT fire `swell-app` |
 | `routing-themes-wave` | a section in a Wave theme fires `swell-themes` |
 | `routing-storefront-extension` | an app's data and form on a Wave storefront fire `swell-storefront-extensions` and `swell-app` |
+| `routing-channel-app` | an app that lists a store's products on a marketplace fires `swell-app` and is built as a channel app: `sales_channel.mode_updated`, `$sales_channel` and `$in_channel` |
 | `routing-other-platform-negative` | a Shopify question mentioning Swell fires no Swell skill |
 
 **Regression** (`--tag regression`) — the corrections from the source-verification pass, written as
@@ -75,6 +76,7 @@ assertions. Each one is a mistake an agent makes without the skill:
 | `writes-array-merge` | a plain array PUT merges *positionally*; it does not replace or append |
 | `transaction-atomicity` | validation failures do **not** roll a transaction back |
 | `storefront-app-field-visibility` | `$app` fields reach a storefront only when the app marks them public |
+| `sales-channel-server-render` | a storefront built with a secret key reads the Online Store's catalog with `$sales_channel`, or it shows products the merchant hid |
 | `cli-environment-safety` | `swell api` writes to **test** unless `--live` is passed |
 | `product-import-stock-tracking` | `stock_tracking` must be set or stock never decrements |
 | `webhook-not-firing` | `enabled` defaults to false; there is no signing secret to set |

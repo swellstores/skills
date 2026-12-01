@@ -62,6 +62,79 @@ Archived variants stay in list results: pass `archived: { $ne: true }` on any re
 
 **Put a product in categories with `categories: [{ parent_id: '<category id>' }]`** on the product; `category_id` sets its primary category and links it the same way. Each entry is a link in `/categories:products`. A category's own product list (`category.products`, the dashboard) reads the links; the `?category=<slug>` filter, which storefront category pages use, reads `category_index`, which the platform derives from them. **Don't write `category_index`**: writing it directly makes `?category=` match while creating no link, so the category's own product list stays empty. To take a product out of a category, `DELETE /categories:products/<link id>`, with the link's id from the product's `categories` (`GET /products/<id>?expand=categories`).
 
+## Sales channels
+
+A product can be listed on a marketplace and hidden from every storefront of the same store. A **sales channel** is a named selection of the store's products, known by its slug: the built-in `online_store`, which every storefront of the store shares, and the channels the merchant sets up for channel apps, such as `tiktok` or `my_marketplace`. Channels belong to one environment: a slug set up in test can be unknown in live.
+
+**A plain `GET /products` on this API returns every product**, inactive ones and ones outside every channel included. To read what a channel carries, pass `$sales_channel`:
+
+```js
+// What storefronts show
+await swell.get('/products', { $sales_channel: { online_store: true } });
+// A channel's catalog
+await swell.get('/products', { $sales_channel: { channel: 'my_marketplace' } });
+// Products in both
+await swell.get('/products', { $sales_channel: { channel: 'my_marketplace', online_store: true } });
+```
+
+- **Use it for a storefront rendered on a server.** A page built with a secret key and a plain `GET /products` also publishes the products the merchant took out of the Online Store, and inactive ones. The Frontend API applies the Online Store rule by itself.
+- **It applies three things together:** the product is active, the channel's default, and the product's own override. Other filters, sorting and paging apply inside that catalog.
+- **Never filter on the stored `sales_channels` field to get a catalog.** A product included by the channel's default has no value there.
+- **`{ channel: 'online_store' }` reads the same as `{ online_store: true }`.** A slug that names no channel in the environment is refused with `NOT_FOUND` on `$sales_channel`. A slug that breaks the slug rules, or a malformed selector, is refused with `INVALID`.
+
+### What puts a product in a channel
+
+Each channel other than the Online Store has a mode the merchant chooses: `all` (every active product, new ones included, unless excluded) or `selected` (only the products added). On the product, `sales_channels.<slug>` is the override: `'in'`, `'out'`, or absent to follow the channel.
+
+| Channel | No override | `'in'` | `'out'` |
+| --- | --- | --- | --- |
+| Online Store | In | In | Out |
+| Mode `all` | In | In | Out |
+| Mode `selected` | Out | In | Out |
+
+Only active products are in any channel. Switching a channel's mode clears its overrides on every product, and so does the merchant's reset of its products.
+
+### Writing an override
+
+```js
+// Hide from storefronts, list on the marketplace
+await swell.put(`/products/${id}`, { sales_channels: { online_store: 'out', my_marketplace: 'in' } });
+// Back to the channel's default
+await swell.put(`/products/${id}`, { $unset: ['sales_channels.my_marketplace'] });
+```
+
+- **A `PUT` with the object or a dotted key (`'sales_channels.my_marketplace': 'in'`) merges by key**, so the product's other channels stay as they are. `$set: { sales_channels: {...} }` replaces the field, which clears every channel it leaves out. `null` restores the default as `$unset` does, and `$unset: ['sales_channels']` clears every override.
+- **Any caller that can write products can set any channel's override**: a key, an app, an import. A scoped caller needs `write_products`. The change applies to every app that uses the channel.
+- **A key that names no channel in the environment refuses the whole write**, with `NOT_FOUND` on `sales_channels.<slug>` (`INVALID` when it isn't a slug at all). Use `online_store` or a slug from the list below.
+- **`CHANNEL_BUSY`** on `sales_channels.<slug>` refuses a write that changes a channel's override while that channel switches its mode or resets, and nothing in the write is saved. Leave the key out, or retry once the channel has no `operation` in the list below. Sending the current value back unchanged is accepted.
+- **Taking a product out of the Online Store hides it, and doesn't stop its sale.** A purchase link, or a storefront's cart add by product id, still takes an active product that is out of the Online Store. To stop selling a product, make it inactive.
+
+### Listing the channels
+
+`GET /settings/sales_channels` (a scoped caller needs `read_settings`):
+
+```json
+{
+  "id": "sales_channels",
+  "channels": {
+    "tiktok": { "name": "TikTok", "mode": "all" },
+    "my_marketplace": { "name": "My Marketplace", "mode": "selected" }
+  },
+  "reserved": {
+    "online_store": { "name": "Online Store" },
+    "tiktok": { "name": "TikTok" },
+    "meta": { "name": "Facebook & Instagram" },
+    "google": { "name": "Google" },
+    "amazon": { "name": "Amazon" },
+    "ebay": { "name": "eBay" },
+    "walmart": { "name": "Walmart" },
+    "pinterest": { "name": "Pinterest" }
+  }
+}
+```
+
+`channels` holds the channels set up in the environment. `reserved` lists the slugs Swell names itself, set up or not. A channel with an `operation` is switching its mode or resetting. Only Swell writes this record: the merchant sets channels up in the dashboard when connecting a channel app (the `swell-app` skill, `references/channel-apps.md`).
+
 ## Inventory
 
 **A product tracks no stock until `stock_tracking: true` is written on it.** The field has no default. Without it adjustments are still accepted and `stock_level` still changes, but an order takes no stock and `stock_status` stays empty.

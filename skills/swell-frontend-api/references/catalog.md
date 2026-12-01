@@ -7,6 +7,10 @@ Reading products, categories, content, settings, locales and currencies. These r
 `swell.products.list(query)` takes `{ limit, page, sort, where, search, expand }`; `swell.products.get('<slug-or-id>', query)` reads one.
 
 - **Only active records are returned**: products, variants, options, purchase options, plans and categories. An inactive product reads like a missing one, and `where: { active: false }` is ignored.
+- **Only products in the Online Store are returned.** A merchant can take an active product out of the Online Store sales channel, to sell it on a marketplace only. It then reads like a missing one in lists, in reads by id or slug, in category products and in recommendations. `sales_channels` isn't returned and can't be filtered on.
+  - An up-sell or cross-sell entry for it stays, with `product: null`: skip those. A bundle still shows it as a part.
+  - `cart.addItem()` with its id still adds it. Hiding a product doesn't stop its sale; making it inactive does.
+  - A page that reads products with a secret key instead gets every product unless it asks for the channel: the `swell-backend-api` skill, `references/products-inventory.md`, "Sales channels".
 - **`fields` is ignored.** Every read returns the fields the public key allows. Keep a listing small by not expanding.
 - **`search` matches the start of words in `name`, `slug` and `sku`**, and every word must match. Ids and descriptions are not searched; read by id with `get`.
 - **`get` includes `variants`, `list` does not.** Add `expand: ['variants']` to a list only when the page resolves selections: it costs a query per product. On `get` and on `list` it also adds each variant's `sku` and `attributes`.

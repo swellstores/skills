@@ -1,6 +1,6 @@
 ---
 name: swell-backend-api
-description: "Use this skill for Swell Backend API operations: querying and aggregation, writes, imports, batch requests and transactions, orders, payments, refunds and subscriptions, products and inventory, accounts, coupons, promotions and gift cards, files, events and webhooks, errors and rate limits. Use it whenever a Backend API request is written or debugged, including `swell api get|post|put|delete` CLI commands and their query parameters. Applies inside Swell apps through function and workflow clients or the Apps SDK Backend client, and to independent integrations using swell-node, explicitly configured Apps SDK clients or direct HTTP. Pair with swell-app for app packaging, runtime setup, models, triggers, permissions and deployment; reuse the client that runtime supplies. Shopper-session operations belong to swell-frontend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
+description: "Use this skill for Swell Backend API operations: querying and aggregation, writes, imports, batch requests and transactions, orders, payments, refunds and subscriptions, products and inventory, sales channels (which products storefronts and marketplaces show), accounts, coupons, promotions and gift cards, files, events and webhooks, errors and rate limits. Use it whenever a Backend API request is written or debugged, including `swell api get|post|put|delete` CLI commands and their query parameters. Applies inside Swell apps through function and workflow clients or the Apps SDK Backend client, and to independent integrations using swell-node, explicitly configured Apps SDK clients or direct HTTP. Pair with swell-app for app packaging, runtime setup, models, triggers, permissions and deployment; reuse the client that runtime supplies. Shopper-session operations belong to swell-frontend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -100,6 +100,8 @@ Read `references/orders-payments.md` before scripting orders, shipments, payment
 - **`paid` stays true after a refund.** `payment_balance` is what is owed.
 
 Read `references/products-inventory.md` before scripting products, variants or inventory: variants are generated from options, and stock is a ledger of adjustments that a product must opt into.
+
+**A plain `GET /products` returns every product, including inactive ones and ones the merchant took out of the Online Store.** A storefront rendered with a secret key reads `{ $sales_channel: { online_store: true } }`, and a marketplace feed reads `{ $sales_channel: { channel: '<slug>' } }`. Never work a channel's catalog out from the stored `sales_channels` field. The same reference has the rules, under "Sales channels".
 
 Read `references/accounts.md` before scripting accounts: deleting an account with history is refused.
 
