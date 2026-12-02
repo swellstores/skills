@@ -65,7 +65,7 @@ The cart, payments and accounts references each say which of these their calls d
 
 **Read `references/catalog.md`** for products, variants and `products.variation()`, stock, categories and facets with `$filters`, content, settings and menus, locales, currencies and price formatting. The rules from it that change a design:
 
-- Only active products are returned, and a `fields` parameter is ignored.
+- Only active products in the Online Store sales channel are returned, and a `fields` parameter is ignored. A page that reads products with a secret key instead gets hidden products too, unless it passes `$sales_channel: { online_store: true }` (`swell-backend-api`).
 - A product's `price` is already what this shopper pays; `orig_price` is present when it was lowered.
 - `products.get()` includes variants and `products.list()` does not; `products.variation()` needs them and throws synchronously without them.
 - `content.list()` returns published records only, while `content.get()` returns drafts too.
