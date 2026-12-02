@@ -99,7 +99,8 @@ Read `references/orders-payments.md` before scripting orders, shipments, payment
 - **Nothing checks a payment, a shipment or a return against the order.** Amounts and quantities above what the order has are accepted.
 - **`paid` stays true after a refund.** `payment_balance` is what is owed.
 
-The same reference has two fields that only Swell writes. `channel` says where a cart, an order or a subscription came from: `channel.type` is `online_store` or `channel_app`, and `channel.source` is what created the record. `attribution` is the shopper's consent and visits, which an app reads before reporting a purchase to an ad platform: it sends only when `attribution.consent.effective.marketing` is `true`, and the click ids and device need `expand` and the `read_adsignals` permission.
+- Read [Channel](references/orders-payments.md#channel) before filtering carts, orders or subscriptions by where they came from.
+- Read [Attribution](references/orders-payments.md#attribution) before reporting a purchase to an ad platform. Send only when `attribution.consent.effective.marketing` is `true`.
 
 Read `references/products-inventory.md` before scripting products, variants or inventory: variants are generated from options, and stock is a ledger of adjustments that a product must opt into.
 

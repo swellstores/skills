@@ -7,7 +7,7 @@ Reading products, categories, content, settings, locales and currencies. These r
 `swell.products.list(query)` takes `{ limit, page, sort, where, search, expand }`; `swell.products.get('<slug-or-id>', query)` reads one.
 
 - **Only active records are returned**: products, variants, options, purchase options, plans and categories. An inactive product reads like a missing one, and `where: { active: false }` is ignored.
-- **Only products in the Online Store are returned.** A merchant can take an active product out of the Online Store sales channel, to sell it on a marketplace only. It then reads like a missing one in lists, in reads by id or slug, in category products, in recommendations and in GraphQL. `sales_channels` isn't returned and can't be filtered on.
+- **Only products in the Online Store are returned.** An active product removed from this channel reads as missing in lists, ID or slug lookups, category products, recommendations and GraphQL. Responses omit `sales_channels`. Filtering on it or passing `$sales_channel` raises a permission error.
   - An up-sell or cross-sell entry for it stays, with `product: null`: skip those. A bundle still shows it as a part.
   - `cart.addItem()` with its id still adds it. Hiding a product doesn't stop its sale; making it inactive does.
   - A page that reads products with a secret key instead gets every product unless it asks for the channel: the `swell-backend-api` skill, `references/products-inventory.md`, "Sales channels".

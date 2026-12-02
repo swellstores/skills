@@ -68,13 +68,17 @@ Reconcile on every delivery, including equal modes. A switch or reset sends no p
 1. Read every page with the slug from `req.data.channel`. For a manual resync, use the settings check above. Products included by default have no stored override to filter on.
 
    ```ts
-   const { results, page_count } = await req.swell.get('/products', {
+   const response = await req.swell.get('/products', {
      $sales_channel: { channel }, page, limit: 100, sort: 'id asc',
    });
+   if (response.errors || !Array.isArray(response.results)) {
+     throw new Error(response.errors?.$sales_channel?.message || 'Channel catalog read failed');
+   }
+   const { results, page_count } = response;
    ```
 
 2. Upsert by Swell product id and track the IDs seen in this run. Scope external writes to this installation's listings. Repeated deliveries must reuse the same listing, and removing a missing listing should succeed.
-3. After every page and upsert succeeds, remove listings absent from this run. An empty scan clears the installation's listings. If a product or mode change overlaps the scan, skip stale-listing removal and rescan after the overlapping work finishes. A change during removal also needs a fresh scan.
+3. Remove unseen listings only after every page and upsert succeeds. A successful empty scan clears this installation's listings. If a product or mode changes during the scan, skip removal and rescan after the overlapping work finishes. A change during removal also needs a fresh scan.
 
 If the scan may exceed the function's 10 seconds, start a workflow with `await req.swell.workflows.create('sync-catalog', { channel })`. Process one page per step and persist the seen IDs for that run across steps (`references/functions-workflows.md`).
 

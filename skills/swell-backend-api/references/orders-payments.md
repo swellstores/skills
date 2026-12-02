@@ -123,7 +123,7 @@ Cancel with `PUT /orders/<id>` and `{ canceled: true }`.
 - **Ad signals expire, and the order doesn't change.** `device` is removed 30 days after the order and `ads` after 90. The link then reads `null`, with no event and no write to the order. Read them when sending, and don't copy them into the app's own records.
 - **Either can be missing from the start**: `device` when Swell couldn't tell the shopper's IP address, `ads` when there was no click id or ad cookie. `ads` is keyed by the ad platform's own names (`gclid`, `fbclid`, `ttclid`; `_fbp`, `_ttp`), and only what was seen is there.
 - **Having `attribution` doesn't mean an ad click.** A visit has `click_ids` only when its landing URL carried a click id, and the list holds their names: a name there tells an ad click, while UTM tags alone tell a campaign link, which may be an email. `last_visit` is there only when it differs from `first_visit`.
-- **Events, webhooks and hook payloads never carry the signal values.** On `order.created`, read the order with the `expand` above.
+- **Read the order with the `expand` above in an asynchronous `order.created` handler.** An `after:order.created` hook runs before Swell saves the signals. Event, webhook and hook payloads omit their values.
 - **Keep the platform's pixel on the storefront, and send the same event id from both**, such as the order's `id`, so that the platform counts the purchase once.
 
 ## Shipments

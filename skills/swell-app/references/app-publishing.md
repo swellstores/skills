@@ -22,8 +22,8 @@ swell app version patch -y             # semver release types: major|minor|patch
 swell app install -v 1.0.0 -s other-store-id -e live
 ```
 
-- Installs a version (default: latest) into a store environment (default: live). Store and environment are prompted interactively when omitted; there is no `-y`, so pass `-s` and `-e` explicitly.
-- `-s` and `-e` skip the install confirmation. Once the store and environment are known, the command checks that no other app holds the app's ID there, and stops with `[APP_ID_IN_USE]` and nothing installed if one does (see "One app per ID in a store environment"). It installs the app the current store owns, never another owner's app with the same ID.
+- Installs the requested version (default: latest). Pass both `-s` and `-e` for an unattended install. Otherwise the CLI prompts for the target, with live as the default environment.
+- The command installs the app the current store owns. If another app holds its ID in the target environment, installation stops with `[APP_ID_IN_USE]` (see "One app per ID in a store environment").
 - The developing store's own test environment is not a valid target — that is where the source app already lives. Installing into the developing store's live environment, or any environment of another logged-in store, is the supported path.
 - An installed app gets its own API keys per store environment and starts with **empty settings values** — defaults from `./settings/` files do not carry over as saved values. Configure the app's settings in the target store after installing.
 
@@ -43,9 +43,9 @@ Uninstall removes installed *resources*, by config type:
 | `webhook`, `function` | deletes the record |
 | `file`, `asset`, `theme`, `frontend` | untouched — installed as files only |
 
-**Record data and saved settings are kept unless the uninstall clears them.** Rows in the app's own collections, `$app.<app_id>.*` values already written onto standard records and the saved settings values all survive, and become addressable again once the app is reinstalled. An uninstall can clear them, from the CLI or the dashboard's uninstall dialog: `--clear-settings` ("Clear app settings") deletes the saved settings, and `--clear-data` ("Clear app data", store owner only, can't be undone) deletes the app's records and the fields it added to standard records. Never treat an uninstall without them — or the uninstall half of a version update — as a data reset; plan migrations on that basis.
+**Data survives a normal uninstall or version update.** Reinstall restores access to saved settings, rows in the app's collections and `$app.<app_id>.*` values on standard records. During uninstall, `--clear-settings` ("Clear app settings") deletes saved settings. The store owner can permanently delete the rows and app field values with `--clear-data` ("Clear app data").
 
-Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. Its credentials stop working while uninstalled (`app_uninstalled`) or disabled (`app_inactive`).
+Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. Uninstalling or turning the app off disables the shipping carriers, payment methods and tax provider it served. Its credentials stop working while uninstalled (`app_uninstalled`) or disabled (`app_inactive`).
 
 **Uninstalling a theme app deletes the store's copies of that theme in the target environment**, even without `--clear-data`.
 
@@ -53,10 +53,9 @@ Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. It
 swell app uninstall <app record id> -s <store> -e <environment> --yes
 ```
 
-- **The argument is the app's record id** (24 hexadecimal characters), as a refused push or install prints it, not the `id` in `swell.json`. The command needs no app folder. `-s` defaults to the current store and `-e` to `test`; without a terminal it needs `--yes`. From `@swell/cli` 2.9.45; `swell app _uninstall`, its earlier name, still works.
-- **It refuses a development install**: delete the store's own app with `swell app delete`, run from its folder, and uninstall the store's own theme in the dashboard. It also refuses an app or theme that storefronts use: delete those storefronts first.
-
-Two guards to expect rather than retry through: a theme app with connected storefronts refuses to uninstall (`Cannot uninstall theme app with connected storefronts`), and any install, update, or uninstall attempted while another async app operation is in flight fails with `App is currently processing '<type>'`.
+- **Pass the app's record id** (24 hex characters) printed by the refused push or install. The command runs from any folder. Defaults are the current store and `test`. Without a terminal, pass `--yes`. Since CLI 2.9.45, `swell app _uninstall` is an alias taking the same record id.
+- **For a development install**, `swell app delete` from the owner's app folder permanently removes the app, its versions, configs, functions, development install and matching `.swellrc`. Store records created by the app survive. Without a terminal it requires `--confirm`, even with `-y`. Other installations, a partner link or any past publication block deletion. Uninstall the store's own theme in the dashboard.
+- Uninstall is refused while storefronts use the app or theme. An install, update or uninstall during another app operation fails with `App is currently processing '<type>'`.
 
 ## One app per ID in a store environment
 
@@ -68,7 +67,7 @@ Error: [APP_ID_IN_USE] "Acme Reviews" (1.2.0) already uses app ID "reviews" in T
 
 **Follow what the refusal prints**: it names the exact command or dashboard page for each app that holds the ID. The ways out:
 
-- **Uninstall the holder**: `swell app uninstall` with its record id, or `swell app delete` from its folder for a development app. Its settings and data stay in the store, and your app doesn't get them.
+- **Free the ID** using the applicable uninstall or development-app deletion procedure above. The replacement starts with its own settings and data.
 - **Keep both apps**: choose an unused `id` in `swell.json` and push again.
 - **Replace the holder and take over its settings and data**: `--replace-app`, below.
 
@@ -81,7 +80,7 @@ swell app push --replace-app --yes                                        # test
 swell app install --replace-app -s <store> -e live -v <version> --yes     # live, in the store that owns the app
 ```
 
-The command prints a plan and asks once; without a terminal it needs `--yes`. It then uninstalls the original, moves the data, and pushes every file or installs the version.
+On push and install, `-y`/`--yes` requires `--replace-app`. Replacement asks once unless confirmed with that flag, which is required without a terminal. With no app to replace, it stops. Otherwise it uninstalls the original, moves its data, then pushes every file or installs the version.
 
 - **Moves:** the records of the original's collections, its fields on standard records and its saved settings, as they are. A renamed or retyped field needs your own migration.
 - **Doesn't move:** app secrets, the merchant's edits to notifications, past events and logs.

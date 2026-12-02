@@ -80,7 +80,7 @@ await swell.get('/products', { $sales_channel: { channel: 'my_marketplace', onli
 - **Use it for a storefront rendered on a server.** A page built with a secret key and a plain `GET /products` also publishes inactive products and the ones the merchant took out of the Online Store. The Frontend API applies the Online Store rule by itself.
 - **It applies three things together:** the product is active, the channel's default, and the product's own override. Other filters, sorting and paging apply inside that catalog.
 - **Never work a catalog out from the stored `sales_channels` field.** A product included by the channel's default has no value there.
-- **A slug that names no channel in the environment is refused with `NOT_FOUND`**, and a malformed selector with `INVALID`.
+- **Check `response.errors` before using `results`.** A refused read returns HTTP 200 with `errors.$sales_channel.code` set to `NOT_FOUND` for an unknown slug or `INVALID` for a malformed selector. Abort the scan on either error.
 
 ### What puts a product in a channel
 

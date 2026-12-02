@@ -6,7 +6,7 @@ Needs `@swell/cli` 2.9.43 and `@swell/app-types` 1.4.1. The developer's client s
 
 ## The flow
 
-1. **Register the callback URL with the provider.** `swell app info` prints it as `OAuth callback`, in the form `https://swell.store/integration/api/apps/<app record id>/oauth/callback`. It belongs to the app record: every store that installs the app shares it, in test and live, and a copy of the app with its own record has another.
+1. **After the first `swell app push`, register the URL from `swell app info` → `OAuth callback`.** It has the form `https://swell.store/integration/api/apps/<app record id>/oauth/callback`. The same app record shares one URL across stores, test and live.
 2. **A Connect button in the dashboard calls the app's start route**, which calls `req.oauth.start()` and returns the provider's authorization URL.
 3. **The dashboard tab goes to the provider**, and after approval to Swell's callback URL with `code` and `state`.
 4. **Swell calls the app's callback function** in the store and environment that started the connection. It exchanges the code, saves the token and says where the merchant goes next.
@@ -39,7 +39,7 @@ export default async function (req: SwellRequest) {
 ```
 
 - **Never make this route `public`.** The state isn't tied to who started the flow, so a shopper who could start it would link their own provider account to the store. Without `public` the route answers the app's own components, and the check above admits only a signed-in store user.
-- **`callback`** names a route function of the app that answers GET. `start()` refuses any other name.
+- **`callback`** names an enabled route deployed in the calling store environment that accepts GET. A missing, disabled or POST-only route makes `start()` fail with HTTP 400 `oauth_callback_invalid`.
 - **`state`** is opaque, works once and expires after 10 minutes (`expiresAt`). Swell keeps the store, environment and installation behind it, and an uninstall ends a connection in progress.
 - **`data`** (optional, JSON up to 2,048 bytes) stays on Swell and comes back to the callback. Use it for a PKCE `code_verifier`.
 
@@ -55,7 +55,7 @@ window.open(url, '_top'); // the whole dashboard tab goes to the provider
 
 - **Open the URL in the top window.** The provider's page can't run inside the dashboard or the component's frame.
 - **Also render a "Continue to provider" link with `target="_top"`.** The browser allows the navigation only right after a click, and blocks it when the route answers too late.
-- **A component sees only public settings**, so it reads the connection's status from a route of the app guarded like the start route, not from the token field.
+- **Return connection status from a route guarded like the start route.** `props.settings` contains public fields only. A settings-field component also receives the edited record in `props.context.record`, which can include the token.
 
 ## Callback function
 
@@ -81,7 +81,7 @@ export default async function (req: SwellRequest): Promise<SwellOAuthCallbackRes
 
   const { code, error } = callback.params;
   if (!code) {
-    return finish({ last_error: error || 'no_code' }); // the merchant declined
+    return finish({ last_error: error === 'access_denied' ? 'access_denied' : 'no_code' });
   }
   const { CLIENT_ID, CLIENT_SECRET } = req.appSecrets;
   if (!CLIENT_ID || !CLIENT_SECRET) {
@@ -108,7 +108,7 @@ export default async function (req: SwellRequest): Promise<SwellOAuthCallbackRes
 }
 ```
 
-- **`req.oauth.callback`** is `{ params, data, name, redirectUri }` on Swell's call after the redirect, and `null` on every other call. `params` holds what the provider sent, from the query or a form post, as strings: `code` on success, `error` (such as `access_denied`) when the merchant declines.
+- **Read provider values from `req.oauth.callback.params`.** The relay puts query and form values there as strings and sends an empty request query and body. Ordinary Swell calls have `callback: null`. Treat `params` and `data` as untrusted until the provider accepts the exchange.
 - **Swell always calls it with GET**, so the function needs a default export or a `get` export. A module with only a `post` export fails on every redirect, after the state is spent.
 - **Send `redirectUri` in the token request**: most providers check it again there.
 - **`{ redirect }`** takes an absolute URL under the app's dashboard page (`req.app.admin_url`) or the app's frontend in the same store. Any other, or none, opens the app's dashboard page.
@@ -118,5 +118,26 @@ export default async function (req: SwellRequest): Promise<SwellOAuthCallbackRes
 
 ## Local development and tests
 
-- **The callback always runs the deployed function**, with the app's secrets, also during `swell app dev`: run `swell app push` after changing it and before testing Connect. Functions that run locally read the saved token with `req.swell.settings()`.
-- **Unit tests** pass fixtures to the scaffold's helper: `createMockRequest({ appSecrets: { CLIENT_SECRET: 'test' }, oauth: { callback: { name: 'connected', params: { code: 'test-code' }, data: null, redirectUri: 'https://example.com/callback' } } })`, and `oauth: { start: vi.fn().mockResolvedValue({ state, redirectUri, expiresAt }) }` for the start route.
+Even during `swell app dev`, the callback runs on Swell. Push before testing Connect. Local functions read the saved token with `req.swell.settings()`.
+
+For a start-route test, pass `appSecrets.CLIENT_ID` and a mock `oauth.start` returning `{ state, redirectUri, expiresAt }` to `createMockRequest()`. Assign a signed-in admin context to the returned `req.swellContext` before calling the handler.
+
+```ts
+// test/unit/connected.test.ts
+import { afterEach, expect, it, vi } from 'vitest';
+import connected from '../../functions/connected';
+import { createMockRequest } from '../helpers/mock-request';
+
+afterEach(() => { vi.restoreAllMocks(); });
+it('stores the merchant token and returns to settings', async () => {
+  const put = vi.fn();
+  const req = createMockRequest({
+    method: 'GET', swell: { put }, appSecrets: { CLIENT_ID: 'id', CLIENT_SECRET: 'secret' },
+    oauth: { callback: { name: 'connected', params: { code: 'code' }, data: null, redirectUri: 'https://example.com/callback' } },
+  });
+  req.app = { admin_url: 'https://example.com/admin/app', frontend_url: '' };
+  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ access_token: 'token' }));
+  expect(await connected(req)).toEqual({ redirect: req.app.admin_url + '?tab=settings' });
+  expect(put).toHaveBeenCalledWith(`/settings/${req.appId}`, { connection: { access_token: 'token', last_error: null } });
+});
+```
