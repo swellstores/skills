@@ -1,6 +1,6 @@
 ---
 name: swell-frontend-api
-description: "Use this skill for Swell Frontend API operations: catalog and content, shopper sessions, carts, checkout, payments, customer accounts, subscriptions, localization and public app data. Applies inside Swell app frontends through the Apps SDK Storefront client and swell-js, and to independent storefronts using explicitly configured clients or direct API requests. Also covers storefront GraphQL and calls to app route functions. Pair with swell-app for app scaffolding, runtime setup, models, hosting and deployment; reuse its supplied clients and session helpers. Privileged store operations belong to swell-backend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
+description: "Use this skill for Swell Frontend API operations: catalog and content, shopper sessions, carts, checkout, payments, customer accounts, subscriptions, localization, public app data and consent for ad attribution (swell.consent.set from a consent banner). Applies inside Swell app frontends through the Apps SDK Storefront client and swell-js, and to independent storefronts using explicitly configured clients or direct API requests. Also covers storefront GraphQL and calls to app route functions. Pair with swell-app for app scaffolding, runtime setup, models, hosting and deployment; reuse its supplied clients and session helpers. Privileged store operations belong to swell-backend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -65,7 +65,7 @@ The cart, payments and accounts references each say which of these their calls d
 
 **Read `references/catalog.md`** for products, variants and `products.variation()`, stock, categories and facets with `$filters`, content, settings and menus, locales, currencies and price formatting. The rules from it that change a design:
 
-- Only active products are returned, and a `fields` parameter is ignored.
+- Only active products in the Online Store sales channel are returned, and a `fields` parameter is ignored. A page that reads products with a secret key instead gets hidden products too, unless it passes `$sales_channel: { online_store: true }` (`swell-backend-api`).
 - A product's `price` is already what this shopper pays; `orig_price` is present when it was lowered.
 - `products.get()` includes variants and `products.list()` does not; `products.variation()` needs them and throws synchronously without them.
 - `content.list()` returns published records only, while `content.get()` returns drafts too.
@@ -109,3 +109,15 @@ The rules from them that change a design:
 - **An answer with an `error` key rejects**, whatever its status, with that status and message. A `SwellError` thrown in the function answers that way. A failing status without the key rejects as the `connection_error` above, so a response the route builds itself needs `{ error: { message, code } }`.
 
 What the function receives, the shopper's session included, is in the `swell-app` skill's `references/functions-routes.md`, "Calling routes from outside Swell (hosted gateway)".
+
+# VII. Consent for Ad Attribution
+
+On a store with ad attribution turned on, Swell records how a shopper arrived (an ad click, UTM tags, the landing page) and writes it to the order with the shopper's consent, so that ads apps can report the purchase. The storefront's part is one call: the consent banner passes the shopper's answer to `swell.consent.set({ analytics, marketing, sale_of_data })`.
+
+**Read `references/consent.md`** before wiring a consent tool or touching cookies on a storefront. The rules from it that change a design:
+
+- **Call it in the browser, from the consent tool's callback**, on the page the shopper landed on. It rejects on a server.
+- **It does not control the ad pixels.** They follow the merchant's consent tool.
+- **Leave the `swell-visitor` cookie alone**, and let a server's cookie adapter return it: it links the cart to the visit.
+- **A storefront Swell doesn't serve needs swell-js 5.11.0**, which reports the landing from the browser. Liquid themes capture nothing.
+- **The storefront can never read `attribution`**: it is for apps on the Backend API.

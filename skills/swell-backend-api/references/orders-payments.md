@@ -58,21 +58,73 @@ Cancel with `PUT /orders/<id>` and `{ canceled: true }`.
 
 ## Channel
 
-`channel` on a cart, an order or a subscription says what created it. The platform sets it when the record is created, and nothing changes it afterwards.
+`channel` on a cart, an order or a subscription says where the sale came from. Swell sets it when the record is created, and later edits and payments leave it as it is.
 
-| `channel.type` | Created by | Id it carries |
+- **`channel.type`** is `channel_app` for a sale made by a channel app (an app of type `channel`), and `online_store` for every other sale.
+- **`channel.source`** is what created the record:
+
+| `channel.source` | Created by | References on `channel` |
 | --- | --- | --- |
-| `storefront` | A storefront's Frontend API calls and checkout | `storefront_id` (missing when none was resolved), `app_id` of the storefront's app |
-| `app` | An app's key, token, functions and workflows | `app_id` |
-| `api` | Any other secret key | `key_id`; Zapier sets `integration: 'zapier'` |
-| `admin` | The dashboard | none |
+| `storefront` | A storefront's Frontend API calls and checkout | `storefront_id` (missing when none was resolved), `app_id` of the storefront's app, `key_id` of a storefront's own key |
 | `purchase_link` | A purchase link | `purchase_link_id` |
-| `subscription` | A renewal order | `subscription_id` |
+| `admin` | The dashboard | None |
+| `app` | An app's key, token, functions and workflows | `app_id` |
+| `api` | Any other secret key, or a built-in integration | `key_id`, or `integration`, such as `zapier` |
+| `subscription` | A renewal order | `subscription_id`, with the `app_id` and `slug` of the subscription's channel |
 
-- **An order has its cart's channel, and a subscription its order's.** Records created before channels existed have no `channel`, and orders made from such carts have `null`: check `if (!record.channel)`.
-- **Only ids are stored**, and only those that apply: `{ type: 'admin' }`, `{ type: 'app', app_id: '…' }`. Check an id by its value, not with `=== null`. `GET /:storefronts/<id>` gives a storefront's name.
-- **Filter on it like any field:** `where: { 'channel.type': 'app', 'channel.app_id': '<app id>' }`.
+- **`channel.slug`** is the sales channel the channel app's installation was connected to when the sale was created ("Sales channels" in `references/products-inventory.md`). Only `channel_app` records have it, and a sale made before the merchant connected the app has none.
+- **A record takes the whole channel of the record it comes from**: an order its cart's, even when another caller submits the cart, and a subscription its order's. A renewal order keeps the subscription's `type`, `app_id` and `slug`, and it alone gets the source `subscription`.
+
+  ```json
+  { "type": "channel_app", "source": "subscription", "app_id": "…", "subscription_id": "…", "slug": "my_marketplace" }
+  ```
+
+- **Count a channel's sales by `channel.slug`.** It stays the same when the merchant replaces the app on the channel. For one app's sales use `where: { 'channel.type': 'channel_app', 'channel.app_id': '<app record id>' }`: a filter on the source `app` misses the renewals.
+- **Records from before channels have no `channel`**, and orders made from such carts have `null`: check `if (!record.channel)`. Only the references that apply are stored, so check one by its value, not with `=== null`. `GET /:storefronts/<id>` gives a storefront's name.
 - **Leave `channel` and `attribution` out of every write.** A value in a body is dropped without an error, and a later release refuses it with `READONLY`. To keep where an imported order came from, write it to a field of your own, such as `metadata.source`.
+
+## Attribution
+
+`attribution` on an order is what Swell recorded about the shopper who placed it on a storefront: their consent and, when they arrived through an ad or a tagged link, their visits. An app reads it to report the purchase to an ad platform. The merchant turns capture on in the dashboard (Settings → Orders → Ad attribution), and only Swell writes the field, when the order is created.
+
+`GET /orders/<id>?expand=attribution.device,attribution.ads`, shortened:
+
+```json
+{
+  "attribution": {
+    "consent": {
+      "analytics": true, "marketing": null, "sale_of_data": null, "gpc": false, "rule": "opt_out",
+      "effective": { "analytics": true, "marketing": true, "sale_of_data": true }
+    },
+    "first_visit": {
+      "date": "…", "landing_url": "https://…/?utm_source=newsletter&utm_medium=email", "referrer_url": "…",
+      "utm": { "source": "newsletter", "medium": "email" }
+    },
+    "last_visit": { "date": "…", "landing_url": "…", "utm": {}, "click_ids": ["gclid"] },
+    "device_id": "…",
+    "device": { "ip_address": "203.0.113.7", "user_agent": "Mozilla/5.0 …" },
+    "ads_id": "…",
+    "ads": {
+      "click_ids": { "gclid": { "value": "…", "date_clicked": "…" } },
+      "cookies": { "_gcl_aw": { "value": "…", "date_seen": "…" } }
+    },
+    "date_purge_device": "…",
+    "date_purge_ads": "…"
+  }
+}
+```
+
+- **Many orders have none**: test `if (!order.attribution)`. Orders created in the dashboard or through this API never have it, nor do subscription renewals and orders from storefronts where Swell captures nothing (the `swell-frontend-api` skill, `references/consent.md`). A missing `attribution` gives no permission to send.
+- **Act on `consent.effective`**, which applies the store's rule to the shopper's answers (`null` when not given):
+  - `marketing: true` is required before the server sends a purchase event. Without it Swell keeps no click id value, ad cookie or device for the order.
+  - `sale_of_data: false` means sending with the ad platform's restricted-processing option, such as Meta's Limited Data Use, or not sending where the platform has none.
+  - Without `analytics` the order has no visits.
+- **`device` and `ads` are ad signals, which need `read_adsignals`**, a permission of its own next to `read_orders`. Without it the `expand` returns the order with `device_id` and `ads_id` and without the two links, and no error.
+- **Ad signals expire, and the order doesn't change.** `device` is removed 30 days after the order and `ads` after 90. The link then reads `null`, with no event and no write to the order. Read them when sending, and don't copy them into the app's own records.
+- **Either can be missing from the start**: `device` when Swell couldn't tell the shopper's IP address, `ads` when there was no click id or ad cookie. `ads` is keyed by the ad platform's own names (`gclid`, `fbclid`, `ttclid`; `_fbp`, `_ttp`), and only what was seen is there.
+- **Having `attribution` doesn't mean an ad click.** A visit has `click_ids` only when its landing URL carried a click id, and the list holds their names: a name there tells an ad click, while UTM tags alone tell a campaign link, which may be an email. `last_visit` is there only when it differs from `first_visit`.
+- **Events, webhooks and hook payloads never carry the signal values.** On `order.created`, read the order with the `expand` above.
+- **Keep the platform's pixel on the storefront, and send the same event id from both**, such as the order's `id`, so that the platform counts the purchase once.
 
 ## Shipments
 

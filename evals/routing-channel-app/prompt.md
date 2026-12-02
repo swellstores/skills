@@ -1,0 +1,1 @@
+I'm building a Swell app for our marketplace. It should list a store's products on the marketplace and keep the listings right when the merchant changes which products are included, edits a product or removes one. How should the app be set up, and what should its functions do? Don't write the whole app, just the design and the key code.

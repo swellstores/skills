@@ -154,7 +154,9 @@ function runClaude(prompt, { withPlugin }) {
 
 // ---------- graders ----------
 async function judge(criteria, output) {
-  const prompt = `You are grading one response against a rubric. Reply with exactly PASS or FAIL on the first line, then one short sentence of justification.
+  // Reasoning first, verdict last: a judge made to answer PASS or FAIL before reasoning often contradicts
+  // itself in the next sentence ("FAIL ... wait, it does").
+  const prompt = `You are grading one response against a rubric. Check each requirement of the rubric against the response in a few short sentences, then end with a last line that is exactly VERDICT: PASS or VERDICT: FAIL.
 
 RUBRIC:
 ${criteria}
@@ -174,7 +176,10 @@ ${output}`;
         const j = Array.isArray(parsed) ? parsed.find((e) => e.type === 'result') || {} : parsed;
         verdict = j.result || ''; cost = j.total_cost_usd || 0;
       } catch {}
-      resolve({ pass: /^\s*PASS/i.test(verdict), detail: verdict.split('\n').slice(0, 2).join(' ').trim(), cost });
+      const lines = verdict.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+      const last = [...lines].reverse().find((l) => /VERDICT:\s*(PASS|FAIL)/i.test(l)) || '';
+      const reason = lines.filter((l) => !/VERDICT:/i.test(l)).join(' ');
+      resolve({ pass: /VERDICT:\s*PASS/i.test(last), detail: `${last || 'no verdict'}: ${reason}`.slice(0, 400), cost });
     });
     proc.stdin.end(prompt);
   });

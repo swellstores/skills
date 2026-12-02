@@ -124,7 +124,7 @@ Apply the skill's five gates to the requested frontend change. For a new fronten
 
 The frontend runs as a Worker in the developer's own Cloudflare account. Swell still routes the app's addresses to it and sends the same signed context, so the rules under "How the frontend connects to Swell" apply unchanged. Use it when the user asks for it, and propose it when the app needs what managed hosting refuses: bindings, `vars` or secrets, a different Worker profile, a framework other than Vinext or React + Vite, or a package over 8 MiB. It needs the developer's Cloudflare account, so the choice is theirs. A frontend hosted anywhere else is not an app frontend: Swell does not route to it or send it a context. It is built on the APIs with its own credentials, outside this skill.
 
-**Starting self-hosted.** The other `--frontend` values scaffold plain Cloudflare starters into `frontend/` and set `"hosting": "self-hosted"`. No Swell patterns are included: add the SDK — `npm install @swell/apps-sdk@next swell-js` (the `latest` tag is still the 1.x theme SDK, a different API) — and build the helpers the managed scaffolds have.
+**Starting self-hosted.** The other `--frontend` values scaffold plain Cloudflare starters into `frontend/` and set `"hosting": "self-hosted"`. No Swell patterns are included: add the SDK — `npm install @swell/apps-sdk swell-js` (2.x; 1.x is the theme SDK, a different API) — and build the helpers the managed scaffolds have.
 
 **Switching from managed.** Moving a deployed app to self-hosting is a legitimate choice. The scaffold's code stays as it is:
 
