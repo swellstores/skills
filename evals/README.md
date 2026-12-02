@@ -30,9 +30,10 @@ per arm on Sonnet.
 
 Two caveats it cannot fix for you:
 
-- **Uninstall other Swell plugins before trusting a baseline.** A globally installed plugin still
-  loads without `--plugin-dir`, so its skills fire in the "without" arm. The runner detects this and
-  warns, but the delta stays meaningless until you run `/plugin uninstall swell-app@swell`.
+- **Uninstall other Swell plugins before trusting a baseline.** The runner switches off an installed
+  copy of this marketplace's plugin (`swell@swell`) in every run, but a Swell plugin installed under
+  another name still loads without `--plugin-dir`, so its skills fire in the "without" arm. The
+  runner detects this and warns, but the delta stays meaningless until you uninstall it.
 - **Pin `--model`.** `claude -p` defaults to a small model that often answers from memory without
   invoking a skill at all, which reads as a routing failure that says nothing about the skill.
 
