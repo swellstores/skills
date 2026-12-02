@@ -8,6 +8,7 @@ Needs `@swell/cli` 2.9.46 and `@swell/app-types` 1.5.0.
 
 - **The channel belongs to the store, not to the app.** The merchant connects the app to a channel in the dashboard, and the app can't connect itself. Several apps can share a channel, and it keeps its products after its last app is gone.
 - **Never hard-code the channel's slug.** `swell.json` only proposes one: the merchant can connect the app to a channel that exists already, or give it a separate one, such as `tiktok2`. Read the slug from the event or the app's settings.
+- **On a product event, decide by the product's `$in_channel`.** Don't query `$sales_channel` again to see whether the product is still listed (see "Sync one product").
 
 ## Create the app
 
