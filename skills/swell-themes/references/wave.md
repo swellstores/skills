@@ -5,7 +5,7 @@ A Wave theme is three layers, and a theme writes only the top one:
 | Layer | What it is | Can you change it |
 | --- | --- | --- |
 | ui-kit | Components and design tokens (`--uk-*`) that sections are built from. Wave provides them at render time, so a theme never ships them. | No |
-| `@swell/wave-theme-core` | The sections every storefront needs (header, footer, product details, cart, account, search, blog, policies, not found), with their blocks, templates, Store text, menu areas, and the build and checks. | No: restyle it with tokens and settings, or replace a core section in a template with one of your own |
+| `@swell/wave-theme-core` | The sections every storefront needs (header, footer, product details, cart, account, search, blog, policies, not found, password), with their blocks, templates, Store text, menu areas, the Platform UI list (`platform-ui.json`), and the build and checks. | No: restyle it with tokens and settings, or replace a core section in a template with one of your own |
 | Your theme | Design (colors, fonts, spacing), your own sections and blocks, templates, header and footer groups, theme settings, new Store text. | Yes |
 
 `swell theme build` copies the core's files, then the theme's files over them, checks the result and writes the theme app to `app/`. Your templates and groups replace the core's of the same name; Store text and menu areas merge with the core's.
@@ -16,11 +16,12 @@ When a storefront is created from the theme, it gets its own copy of the files. 
 
 ```txt
 swell.json        "type": "theme", "theme": {"storefront": {"app": "wave"}}, a semver "version"
-package.json      devDependencies: {"@swell/wave-theme-core": "^1.0.0"}
+package.json      devDependencies: {"@swell/wave-theme-core": "^1.2.0"}
 theme/            the theme's OWN files only, never a copy of a core file
   sections/<type>.tsx           a section: schema + React component (+ styles)
   blocks/<type>.tsx             a block a section holds
-  templates/<page>.json         a page type's sections with their props and blocks
+  templates/<page>.json         a page type's sections with their props and blocks; also the optional overlay
+                                templates cart-drawer, cart-added, cookie-banner, search-suggest ("What Wave draws")
   groups/<id>.json              section groups; header.json and footer.json replace the core's
   config/settings.json          design tokens, fonts, brand
   config/settings_content.json  the theme's own global settings (Wave's Theme tab), optional
@@ -34,9 +35,9 @@ app/              build output, pushed with swell app push; never edit it
 
 `theme/config/version.json` is written by the build from `swell.json`; a theme never ships one.
 
-**Page types.** Every page type must resolve to a template: `home`, `product`, `collection` (a category, and all products at `/products`), `categories`, `search`, `page` (content pages), `blog`, `blog-post`, `policy`, `cart`, `account`, `account-login`, `not-found`. The core has all but `home`, `product` and `collection`, so a theme supplies those three. An alternate template is `<base>.<name>.json` (`product.bundle.json`, `page.about.json`), name in lowercase letters, digits and single hyphens, at most 48 characters; merchants pick it with the record's Template setting.
+**Page types.** Every page type must resolve to a template: `home`, `product`, `collection` (a category, and all products at `/products`), `categories`, `search`, `page` (content pages), `blog`, `blog-post`, `policy`, `cart`, `account`, `account-login`, `not-found`. The core has all but `home`, `product` and `collection`, so a theme supplies those three. An alternate template is `<base>.<name>.json` (`product.bundle.json`, `page.about.json`), name in lowercase letters, digits and single hyphens, at most 48 characters; merchants pick it with the record's Template setting. `password.json`, the page Swell shows while a storefront is password-protected, is optional and has no core copy: from theme-core 1.2.0 it holds the core `password_form` section (or a section of your own with `PasswordForm`, reading `site.password`), with the header and footer groups in its `hidden_groups`.
 
-**Core types you must not reuse** (`core_override`): sections `account_view announcement app_form app_page blog_header cart_items cart_summary collection_filters collection_header collection_list contact_details contact_form email_signup faq footer header login_form not_found page_content policy_text post_body post_list product_carousel product_details product_grid search_results slideshow`; blocks `add_to_cart bundle_items collapsible_row collection_card hotspot link_column nav_link pairs_with product_addons product_breadcrumbs product_card product_description product_price product_quantity product_rating product_specs product_stock product_title promises purchase_options slide text upsell_product variant_picker`. Use them in templates as they are. Type ids are `[a-z][a-z0-9_]*`, at most 40 characters, named by what they do; never `custom_…` (the agent's), `app_block` or `platform_…`, and no "wave" or "tide" in an id.
+**Core types you must not reuse** (`core_override`): sections `account_view announcement app_form app_page blog_header cart_added cart_drawer_head cart_items cart_summary collection_filters collection_header collection_list contact_details contact_form cookie_banner email_signup faq footer header login_form not_found page_content password_form policy_text post_body post_list product_carousel product_details product_grid search_results search_suggest slideshow store_access`; blocks `add_to_cart bundle_items collapsible_row collection_card hotspot link_column nav_link pairs_with product_addons product_breadcrumbs product_card product_description product_price product_quantity product_rating product_specs product_stock product_title promises purchase_options slide text upsell_product variant_picker`. Use them in templates as they are. `cart_added`, `cart_drawer_head`, `cookie_banner`, `password_form` and `search_suggest` are new in theme-core 1.2.0: a theme made on 1.1 with its own section or block of one of these names must rename it. Type ids are `[a-z][a-z0-9_]*`, at most 40 characters, named by what they do; never `custom_…` (the agent's), `app_block` or `platform_…`, and no "wave" or "tide" in an id.
 
 ## Sections
 
@@ -82,13 +83,13 @@ export default function Stats({ eyebrow, items = [], ...colours }: Props) {
 ### What section code can use
 
 - Imports only from `react` (named `Fragment`, `useId`, `useMemo`, `Children`; types with `import type`) and `ui-kit`.
-- No event handler props (`onClick`), no browser or network globals (`window`, `document`, `fetch`, `setTimeout`…), no dynamic `import()`, no `dangerouslySetInnerHTML`. **Section code never runs in the shopper's browser**: it renders on the server. Wave's one page script handles the cart drawer, the variant picker, search suggestions, menus and carousels. Swell plans a way for themes to run scripts of their own; until it ships, interactive parts come from ui-kit components or an app's embed block (`capabilities.md`).
+- No event handler props (`onClick`), no browser or network globals (`window`, `document`, `fetch`, `setTimeout`…), no dynamic `import()`, no `dangerouslySetInnerHTML`. **Section code never runs in the shopper's browser**: it renders on the server. Wave's one page script handles the cart drawer, the Added notification, the variant picker, search suggestions, the cookie banner, menus and carousels. Swell plans a way for themes to run scripts of their own; until it ships, interactive parts come from ui-kit components or an app's embed block (`capabilities.md`).
 - **Nothing moves by itself**: no autoplaying slides, tickers, marquees or looping animations of your own. Every word and image is in the page with no script and with reduced motion on; motion may polish, never be what shows content. The one exception is ui-kit `Carousel`'s `autoplay`, which the merchant turns on (see "Carousels").
-- Elements: standard HTML content elements and a subset of SVG. `script`, `iframe`, `style`, `link`, `meta`, `object`, `embed`, `template`, `dialog` and SVG `use` are refused.
+- Elements: standard HTML content elements and a subset of SVG. `script`, `iframe`, `style`, `link`, `meta`, `object`, `embed`, `template`, `dialog` and SVG `use` are refused, apart from what ui-kit renders (`NoticeTemplate`'s `template`, `ConsentBanner`'s settings `dialog`) and the settings `<dialog data-site-consent-prefs="">` of a cookie banner of the theme's own markup.
 - `style` is an object literal; colors through tokens (`var(--uk-color-accent)`) or `sectionColours`.
 - **JSX text, and `alt`, `title` or `placeholder` strings, of more than three words are refused.** Shopper-facing words come from fields or Store text.
 - Images and loaded resources only from `cdn.swell.store`, `cdn.schema.io` or `fonts.gstatic.com`. Upload images to the store's files first (a product's or category's images, or an `image` field); draw artwork as inline SVG.
-- A form's `action` is a static path on the storefront. Attributes starting `data-section`, `data-block`, `data-app-` and `data-site-cart` are reserved.
+- A form's `action` is a static path on the storefront. Attributes starting `data-section`, `data-block`, `data-app-` and `data-site-cart` are reserved, and `data-site-consent` ones belong to a cookie banner section of `templates/cookie-banner.json` only.
 - No TypeScript `enum`, `namespace` or `declare`. A module is at most 64 KB.
 - Plain JavaScript on values is fine: `price.formatted.replace(/\.00$/, '')`, `n.toLocaleString('en')`.
 
@@ -108,7 +109,7 @@ export const styles = `
 - A string or template literal with no `${}` and no backslashes, at most 8 KB per section type. On each template, its own section types' styles come to at most 64 KB together, and the styles of the section groups it shows (the header and footer) to at most 32 KB, counted apart; `swell theme check` reports them as `page_styles` and `group_styles`.
 - Every selector starts with `&` (the section's wrapper) once, isn't followed directly by `+` or `~`, never names `:root`, `html` or `body`. No nesting. At-rules: `@media`, `@container`, `@supports`, `@keyframes` (names get the section type as a prefix).
 - **Colors only through `var()`**, plus `transparent` and `currentColor`. A literal anywhere is refused, including inside `filter`, `box-shadow` or a gradient: `rgba(0,0,0,.3)` fails the check.
-- No `@import`; `url()` only to the image and font hosts. `position: fixed` only in sections of the header group.
+- No `@import`; `url()` only to the image and font hosts. `position: fixed` only in sections of the header group, and in a cookie banner of the theme's own markup.
 - **Inline styles win** over `styles`: a rule for a property the element sets inline never applies.
 - Set CSS variables inline (`style={{ '--cols': columns }}`) and read them in `styles`.
 - Rules in a section's `styles` reach the blocks rendered inside it, so style a block's markup from the section that holds it.
@@ -136,11 +137,12 @@ export default function Deals({ blocks }: { blocks: ReactElement[] }) {
 Only these exports are stable (types are in `node_modules/@swell/wave-theme-core/types/ui-kit.d.ts`):
 
 - **Layout and type**: `Container`, `Section`, `Grid`, `Card`, `Heading`, `Text`, `Eyebrow`, `Badge`, `Button`, `Icon`, `Image`, `RichText`, `DateText`, `Carousel` with `carouselLabels` (see "Carousels"). Colors: `sectionColours`.
-- **Products**: `ProductCard`, `Price`, `ProductForm` (options, purchase options, quantity, stock states, add to cart), `QuickAdd`, `SellList`, `SwatchDot`, `SubscribeSwitch`, `ShoppableImage`, `Hotspot`.
+- **Products**: `ProductCard`, `Price`, `ProductForm` (options, purchase options, quantity, stock states, add to cart), `QuickAdd` (a label holding `{price}`, such as "Add to cart — {price}", shows the product's price there: theme-core 1.2.0), `SellList`, `SwatchDot`, `SubscribeSwitch`, `ShoppableImage`, `Hotspot`.
 - **Navigation and lists**: `NavMenu`, `Menu`, `Breadcrumbs`, `Pagination`, `SortSelect`, `FilterForm`, `ActiveFilters`, `SearchBox`, `LocalizationForm`.
-- **Cart**: `CartLink`, `CartAmount`, `CartQuantity`, `CartTotals`, `CouponForm`, `CartNote`, `PoNumber`, `PaymentIcons`.
+- **Cart**: `CartLink` (`opens="drawer"`), `CartAmount`, `CartQuantity`, `CartTotals`, `CouponForm`, `CartNote`, `PoNumber`, `PaymentIcons`; for a theme's own drawer and Added notification, `CartDrawerHead`, `CartDrawerClose`, `CartDrawerFoot`, `CartAddedTitle`, `CartAddedClose`, `CartAddedSlot` and `CartAddedCount` ("What Wave draws").
 - **Account and sign-in**: `AccountBody`, `AccountNav`, `OrderHistory`, `OrderDetail`, `OrderLines`, `BuyAgain`, `AddressBook`, `SubscriptionList`, `SubscriptionDetail`, `StatusBadge`, `AuthForms`, `SignInForm`, `SignUpForm`.
-- **Forms and messages**: `Field`, `NewsletterFields`, `Notice`, `AgeGate` (a courtesy prompt, not age verification).
+- **Forms and messages**: `Field`, `NewsletterFields`, `Notice`, `NoticeTemplate`, `AgeGate` (a courtesy prompt, not age verification), `ConsentBanner` with `consentLabels`, `ConsentSettingsLink`, `PasswordForm`.
+- **Page frame**: `PageLoadBar`, and `GroupSlot` for a layout that places its left or right section group.
 - **Apps**: `AppEmbed` (places an app's block), `AppAction` (posts a form to an app's action). See "Required apps".
 - **Helpers**: `safeUrl`, `telHref`, `periodText`, `pricesHiddenFor`, `SignInForPrices`, `inGroups`.
 - **Types**: `ProductData`, `CollectionData`, `ProductList`, `MenuData`, `SiteInfo`, `Translate`, `IconName`, `AppFlash` and the rest, with `import type`. Derive a part of a type rather than retyping it (`ProductData['tiers'][number]`). `Icon` takes only the names in `IconName`.
@@ -243,7 +245,7 @@ Every theme has exactly one header group and one footer group, shown on every pa
 }
 ```
 
-- Before writing a header, try the core one's settings: `layout` `left` or `centered` (the menu on a row of its own), `over_hero`, and its colors. A header of your own is a section with its own type (not `header`) listed in `groups/header.json`. It can render the logo from `site.brand.logo` (else `site.store.name`), `SearchBox`, `CartLink` and `NavMenu`; check it at phone width, where the core header folds its menu behind a button.
+- Before writing a header, try the core one's settings: `layout` `left`, `centered` (the menu on a row of its own) or `split` (the menu in the middle of the logo's row, from theme-core 1.2.0), `over_hero`, `localization`, `cart_link` (`drawer`: the cart icon opens the cart drawer) and `load_bar` (`line`: the header's own page-load bar), both from 1.2.0, and its colors. A header of your own is a section with its own type (not `header`) listed in `groups/header.json`. It can render the logo from `site.brand.logo` (else `site.store.name`), `SearchBox`, `CartLink` and `NavMenu`; check it at phone width, where the core header folds its menu behind a button.
 - The platform wraps each section in an element of its own, so `position: sticky` on an inner element can't leave it: make a header sticky on `&` in `styles`, as the core header does (`&:has(.uk-header-sticky) { position: sticky; top: 0; }`).
 - Group types: `header`, `top`, `left`, `right`, `bottom`, `footer`. Other groups take `pages` (1–40 page types; a base covers its alternates); two groups of one type may not overlap.
 - At most 12 groups, each with at most 8 sections and 40 blocks. A group has no page of its own, so its sections can't use `current`.
@@ -284,7 +286,7 @@ Every theme has exactly one header group and one footer group, shown on every pa
 
 ## Theme settings — `theme/config/settings_content.json`
 
-The theme's own global settings, in the shape of a Swell app's settings file: `{label?, description?, fields}` with `field_group`s, each becoming a group in Wave's Theme tab. Field types: `toggle` (`boolean`, `checkbox`), `select` (`dropdown`), `radio`, `text`, `textarea`, `number`, `slider`, `color`, `url`. Every field needs a valid `default`; at most 50 fields in 20 groups, 32 KB. Sections read values from `site.theme_settings` (the layout gets them as `settings`). The core's sections read `sticky_header`, `card_quick_add` and `card_swatches` when a theme declares them. A field with `shopper_unless` or `prices_hidden` makes pages read the shopper and stop being cached while it is active; give it a default that keeps pages public.
+The theme's own global settings, in the shape of a Swell app's settings file: `{label?, description?, fields}` with `field_group`s, each becoming a group in Wave's Theme tab. Field types: `toggle` (`boolean`, `checkbox`), `select` (`dropdown`), `radio`, `text`, `textarea`, `number`, `slider`, `color`, `url`. Every field needs a valid `default`; at most 50 fields in 20 groups, 32 KB. Sections read values from `site.theme_settings` (the layout gets them as `settings`). The core's sections read `sticky_header`, `card_quick_add` and `card_swatches` when a theme declares them. A field with `shopper_unless` or `prices_hidden` makes pages read the shopper and stop being cached while it is active; give it a default that keeps pages public. A `select` or `radio` marked `"controls": "cart_after_add"`, with values among `drawer`, `page` and `notification`, lets merchants choose what an add to cart does (theme-core 1.2.0, "What Wave draws"); Wave reads the mark, never the setting's id.
 
 ## Store text — `theme/config/language.json`
 
@@ -303,7 +305,7 @@ Fixed shopper words (button labels, empty states, errors) are Store text, read w
 ```
 
 - Only new keys: a new area with a `$label`, or new keys in a core area. Never a core key or a core area's `$label`, never `$locale`, `$src` or `$auto`.
-- Core areas: `cart`, `product`, `collection`, `filter`, `sort`, `search`, `pagination`, `carousel`, `account`, `order_status`, `address`, `login`, `common`, `navigation`, `newsletter`, `contact`, `blog`, `not_found`, `footer`, `errors`, `policy`, `age_gate`. Read core keys where they fit: `t('search.field')`, `t('cart.title')`, `t('navigation.menu')`, `t('common.email')`. The core's file is `node_modules/@swell/wave-theme-core/theme/config/language.json`.
+- Core areas: `cart`, `product`, `collection`, `filter`, `sort`, `search`, `pagination`, `carousel`, `account`, `order_status`, `address`, `login`, `common`, `navigation`, `newsletter`, `contact`, `blog`, `not_found`, `footer`, `errors`, `policy`, `age_gate`, `consent`, `store_access`, `password`. theme-core 1.2.0 adds `cart.added_title`, `cart.view_cart`, `search.view_all`, `search.suggest_products`, `search.suggest_categories`, `search.suggest_empty`, `search.suggest_hint` and the `password` area: a theme made on 1.1 that set one of these (or has its own `password` area) must rename it. Read core keys where they fit: `t('search.field')`, `t('cart.title')`, `t('navigation.menu')`, `t('common.email')`. The core's file is `node_modules/@swell/wave-theme-core/theme/config/language.json`.
 - `t(key, vars)` returns `''` when the merchant blanked a key: guard optional words. A plural takes `count`. A literal key that isn't in Store text fails the check.
 
 ## Menus
@@ -354,7 +356,18 @@ Menus written this way show in Wave's menu panel and the dashboard like any othe
 
 ## Layout — `theme/layout.tsx`
 
-Optional. Its default export wraps every page and gets `site`, `settings` (`site.theme_settings`), `children` and `t`. On a page shared by every shopper it renders `children` exactly once. Same code rules and HTML checks as a section.
+Optional. Its default export wraps every page and gets `site`, `settings` (`site.theme_settings`), `children` and `t`. On a page shared by every shopper it renders `children` exactly once. Same code rules and HTML checks as a section. From theme-core 1.2.0 it may place the page's left or right section group itself with `<GroupSlot place="left" />` (or `"right"`), rendered once when `site.groups.left` (or `.right`) names one; Wave then lays out no sidebar grid for that group. `children` holds the header and footer groups too, so a placed group sits beside the whole page.
+
+## What Wave draws (theme-core 1.2.0)
+
+Wave draws a few things outside a theme's sections: the cart drawer, the line an add shows at once, cart loading and notices, search suggestions, the add button's Added state, the Added notification, the page-load bar, the cookie banner, the skip link and the sidebar grid. From `@swell/wave-theme-core` 1.2.0, on stores running Wave 1.0.19 or later, a theme can restyle all of them and draw most of them in its own markup, while Wave keeps the behavior (focus, keys, the cart's instant updates, consent rules, fetching, caching, Store access). Everything is opt-in: without the files, settings and hooks below, Wave's own pieces show as before. AGENTS.md's "Platform UI", "Cookie banner", "After adding to cart", "Cart drawer" and "Search suggestions" have the details.
+
+- **Platform UI** (`node_modules/@swell/wave-theme-core/platform-ui.json`) lists the classes, data attributes, custom properties and tokens a theme may restyle, and the hooks for its own markup, each with the core version it arrived in. Restyle only those names: `swell theme check` warns (`platform_ui`) on any other class of what Wave draws (`uk-drawer…`, `uk-suggest…`, `uk-consent…` and the other families listed there), which a Wave release may change.
+- **Frames outside every section** take design tokens in `settings.json`, never shown in the Theme tab: `--uk-drawer-width` (280–720 px), `--uk-drawer-side` (`right`, `left`), `--uk-drawer-phone` (`side`, `sheet`), `--uk-backdrop-color`, `--uk-backdrop-opacity` (0–1), `--uk-progress-color`, `--uk-progress-height` (1–12 px), `--uk-side-width` (160–480 px). Pieces Wave puts inside a section (suggestions, the line being added, loading amounts) take the section's `styles` and properties such as `--uk-suggest-*` and `--uk-cart-preview-*`.
+- **Overlay templates**: `theme/templates/cart-drawer.json` (the cart drawer's sections; page kind `cart`, at least one section with a cart field; core `cart_drawer_head`, ui-kit `CartDrawerHead`, `CartDrawerFoot`, `CartLink opens="drawer"`), `cookie-banner.json` (one section rendering `ConsentBanner` with `layout` `bar`, `box` or `corner`, as the core `cookie_banner` does, or a banner of the theme's own markup with the `data-site-consent-*` hooks, which Wave checks against the consent rules: Accept all and Reject all alike and in view, never a wall), `search-suggest.json` (the suggestions for what the shopper typed; page kind `search`; each option marked `data-site-suggest-option`; core `search_suggest`) and `cart-added.json` (the notification after an add; core `cart_added`, ui-kit `CartAddedTitle`, `CartAddedClose`, `CartAddedSlot`, `CartAddedCount`). They have no address and no section groups, and their styles count with the section groups' 32 KB. theme-core ships none of the four files, so a theme without one gets Wave's piece; Tide and the starter from `swell theme create` have all four.
+- **After an add to cart**: a theme setting marked `"controls": "cart_after_add"` (values `drawer`, `page`, `notification`) lets merchants choose the drawer (Wave's default), the cart page or a notification, which `cart-added.json` draws when the theme has it.
+- **Smaller pieces in the theme's own markup**: `data-site-added-swap="off"` on an add button (or a `[data-site-added-show]` inside it) and Wave only sets `data-site-added`, never changing its words; `data-site-label` on the words inside an add button keeps an icon beside them; an element with `data-site-notice-slot` takes Wave's notices, in the theme's own markup when it renders ui-kit `NoticeTemplate`; an element with `data-site-progress` replaces Wave's page-load bar (ui-kit `PageLoadBar`); an element with `data-site-skip` replaces Wave's skip link; `GroupSlot` places a sidebar group (Layout).
+- The editor canvas runs no page script: check the drawer, suggestions, the Added state and notification and the page-load bar on the preview.
 
 ## Required apps
 
@@ -391,7 +404,7 @@ import { AppEmbed } from 'ui-kit';
 
 ## Checks
 
-`swell theme check` (and `build`) run compile, lint, schema, styles, template and config checks on the assembled theme. Each problem is `file: message (rule)` and its fix, errors first; `--json` gives the same list as data. Rules: `swell_json`, `json`, `version_file`, `core_override`, `type_id`, `custom_id`, `brand_name`, `core_copy`, `core_file`, `module_path`, `settings`, `settings_content`, `store_text`, `store_text_core_key`, `editor_key`, `menus`, `page_type_template`, `groups`, `missing_section`, `lint`, `compile`, `schema`, `styles`, `page_styles`, `group_styles`, `template`, `core_missing`, `out_dir`, `out_edited`, `out_not_build`. Warnings (`brand_mention`, `no_settings`, `store_text_label`) don't stop the build; fix them before listing a theme.
+`swell theme check` (and `build`) run compile, lint, schema, styles, template and config checks on the assembled theme. Each problem is `file: message (rule)` and its fix, errors first; `--json` gives the same list as data. Rules: `swell_json`, `json`, `version_file`, `core_override`, `type_id`, `custom_id`, `reserved_id`, `brand_name`, `core_copy`, `core_file`, `module_path`, `settings`, `settings_content`, `store_text`, `store_text_core_key`, `editor_key`, `menus`, `page_type_template`, `groups`, `localization_switcher`, `missing_section`, `lint`, `compile`, `schema`, `styles`, `page_styles`, `group_styles`, `template`, `core_missing`, `out_dir`, `out_edited`, `out_not_build`. Warnings (`brand_mention`, `no_settings`, `store_text_label`, `store_text_vars`, and from theme-core 1.2.0 `platform_ui`) don't stop the build; fix them before listing a theme. `template` also checks the overlay templates ("What Wave draws").
 
 Wave runs two more checks when it receives the files: it **renders every section and block** in an isolated worker with sample data and again with an empty store and empty data fields (a section with a `product` field also gets a bare product with no variants and no guest price), and it checks the rendered HTML strictly. **A section that throws on missing data fails, and a failing section is left out of the page.** After a push, open the preview and confirm each section shows.
 
