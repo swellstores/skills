@@ -45,7 +45,9 @@ Uninstall removes installed *resources*, by config type:
 
 **Record data and saved settings are kept unless the uninstall clears them.** Rows in the app's own collections, `$app.<app_id>.*` values already written onto standard records and the saved settings values all survive, and become addressable again once the app is reinstalled. An uninstall can clear them, from the CLI or the dashboard's uninstall dialog: `--clear-settings` ("Clear app settings") deletes the saved settings, and `--clear-data` ("Clear app data", store owner only, can't be undone) deletes the app's records and the fields it added to standard records. Never treat an uninstall without them — or the uninstall half of a version update — as a data reset; plan migrations on that basis.
 
-Uninstall is a **reversible flag, not a delete**: it sets `uninstalled: true` on the installed app, and reinstalling flips the flag back and restores the app's `public_id`. While `uninstalled` — or `active: false` — the installed app's credentials stop authenticating, surfacing as `app_uninstalled` / `app_inactive`.
+Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. Its credentials stop working while uninstalled (`app_uninstalled`) or disabled (`app_inactive`).
+
+**Uninstalling a theme app deletes the store's copies of that theme in the target environment**, even without `--clear-data`.
 
 ```bash
 swell app uninstall <app record id> -s <store> -e <environment> --yes

@@ -23,7 +23,7 @@ Two places hold credentials, by whose they are:
 | Scope | Every installation and version of the app, test and live | One store environment |
 | Read in a function | `req.appSecrets.<NAME>` | `(await req.swell.settings()).<group>.<field>` |
 
-**App secrets** — `swell app secret set|list|unset <NAME>`, run in the app's directory after its first push. Needs `@swell/cli` 2.9.43 and `@swell/app-types` 1.4.1.
+After the app's first push, run `swell app secret set <NAME>`, `swell app secret list` or `swell app secret unset <NAME>` in its directory. Needs `@swell/cli` 2.9.43 and `@swell/app-types` 1.4.1.
 
 - **The value is typed at a hidden prompt or piped on stdin** (`printf %s "$VALUE" | swell app secret set NAME`), never passed as an argument. `list` shows names and dates, never values.
 - **Names** have 1 to 64 characters of `A-Z`, `0-9` and `_`, starting with a letter. A value takes up to 4,096 bytes, and an app holds up to 32 secrets and 8,192 bytes in all.

@@ -26,7 +26,7 @@ Push also **deletes**: per config type, remote configs whose local file no longe
 
 **Publishing** — `swell app version` creates immutable app versions, `swell app install` installs them into store environments, `swell app uninstall` removes an installed app, and `swell app release` submits versions for App Store publication. Read `references/app-publishing.md` before running any of these — version creation pushes and deploys as a side effect, and install/release have non-obvious prompts and prerequisites.
 
-**App secrets and app info** — `swell app secret set|list|unset <NAME>` manages the developer's credentials, which deployed functions read as `req.appSecrets.<NAME>`: `references/settings.md`. `swell app info` prints the app's record, with the **OAuth callback** URL to register with a provider: `references/oauth.md`.
+**App secrets and app info** — Manage the developer's credentials with `swell app secret` subcommands (`references/settings.md`). `swell app info` prints the OAuth callback URL to register with a provider (`references/oauth.md`).
 
 **Local Development** — `swell app dev` starts a local tunnel in watch mode, connecting to the platform's test environment. Model-hook and model-event functions execute locally, fired by triggers at the platform side; route and cron functions keep running the deployed worker (see below). Console output appears in your terminal. Note: direct localhost calls to route functions skip context initialization (settings, session etc). Use `swell api` writes against collections, or integration tests, to fire local functions through the platform with full context initialization.
 

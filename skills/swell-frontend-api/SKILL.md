@@ -112,12 +112,4 @@ What the function receives, the shopper's session included, is in the `swell-app
 
 # VII. Consent for Ad Attribution
 
-On a store with ad attribution turned on, Swell records how a shopper arrived (an ad click, UTM tags, the landing page) and writes it to the order with the shopper's consent, so that ads apps can report the purchase. The storefront's part is one call: the consent banner passes the shopper's answer to `swell.consent.set({ analytics, marketing, sale_of_data })`.
-
-**Read `references/consent.md`** before wiring a consent tool or touching cookies on a storefront. The rules from it that change a design:
-
-- **Call it in the browser, from the consent tool's callback**, on the page the shopper landed on. It rejects on a server.
-- **It does not control the ad pixels.** They follow the merchant's consent tool.
-- **Leave the `swell-visitor` cookie alone**, and let a server's cookie adapter return it: it links the cart to the visit.
-- **A storefront Swell doesn't serve needs swell-js 5.11.0**, which reports the landing from the browser. Liquid themes capture nothing.
-- **The storefront can never read `attribution`**: it is for apps on the Backend API.
+For a consent banner, tagged landings or the `swell-visitor` cookie, read [Consent for ad attribution](references/consent.md). The banner calls `swell.consent.set()` in the browser. Apps reporting purchases read the order's consent through the Backend API (`swell-backend-api`).

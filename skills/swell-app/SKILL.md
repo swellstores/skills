@@ -1,6 +1,6 @@
 ---
 name: swell-app
-description: "Use this skill to build, modify, deploy, publish or debug Swell apps with the swell CLI. Covers admin, integration, channel and code-based storefront apps: models, dashboard views and actions, functions and workflows, settings, app secrets and OAuth connections to outside services, notifications, webhooks, checkout extensions, components for admin content fields and frontends, and their UI built from the Swell UI kit (@swell/swell-ui, <swell-*> elements). Frontends use managed Swell hosting or self-hosting in the developer's Cloudflare account. Apply for swell.json, app resource directories, app-lifecycle CLI commands, app namespaces and model triggers, or @swell/apps-sdk runtime setup inside an app. Pair with swell-backend-api or swell-frontend-api for data and commerce operations, and with swell-storefront-extensions for what the app adds to storefronts. Independent API consumers without the Swell app lifecycle use the relevant API skill directly. Excludes themes and swell theme commands (swell-themes), other commerce platforms and generic Cloudflare work."
+description: "Build, debug, deploy and publish Swell apps with the swell CLI. Use for swell.json, app models, dashboard views and actions, functions and workflows, permissions, settings, app secrets, OAuth connections, webhooks, notifications, checkout extensions, app components and frontends with @swell/apps-sdk or the Swell UI kit. Covers admin and integration apps, channel apps that publish a marketplace catalog or product feed, and code-based storefront apps. Pair with swell-backend-api or swell-frontend-api for commerce operations, or swell-storefront-extensions for extending an existing storefront. Independent API clients use the corresponding API skill. Themes and swell theme commands use swell-themes."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -18,7 +18,7 @@ Independent integrations and storefronts that connect directly to the APIs, with
 | --- | --- |
 | `admin` | Extends a store: data, dashboard views and actions, server logic, and optionally custom dashboard pages |
 | `integration` | The same blocks, for an app that connects the store to an outside service. It can declare extension slots that plug into Swell's own payment, shipping or tax flows — see "Integration apps and extensions" |
-| `channel` | The same blocks as `admin`, for an app that lists the store's products on a marketplace or a product feed. The merchant connects it to a sales channel, which decides the products it carries — see "Channel apps" |
+| `channel` | Lists products from a sales channel the merchant selects |
 | `storefront` | The store's own site for shoppers, written in code in `frontend/`; managed hosting by default, with Cloudflare self-hosting supported |
 | `theme` | A theme for a storefront app: Wave (React sections on `@swell/wave-theme-core`) or Proxima (Liquid). Use the `swell-themes` skill, not app rules |
 
@@ -47,7 +47,7 @@ An app is assembled from the blocks below. Start from the need, pick the smalles
 | The store's own site for shoppers | Frontend of a `storefront` app; or a theme for Wave, Swell's storefront app with a visual editor (`swell-themes`) |
 | Show the app's data, a form, a widget or pages of its own on the store's storefront | Storefront extensions in `swell.json` — the `swell-storefront-extensions` skill |
 | A payment method, shipping rates or tax calculation inside Swell's checkout | Integration extension |
-| List the store's products on a marketplace or a product feed, with the merchant choosing which | Channel app — `references/channel-apps.md` |
+| Publish a catalog on a marketplace or product feed | [Channel app](references/channel-apps.md) (`sales_channels` and listing sync) |
 | Report purchases to an ad platform, with the shopper's consent | Function on `order.created` that reads the order's `attribution` — the `swell-backend-api` skill, `references/orders-payments.md`, "Attribution" |
 | Put the app in the live environment or in other stores, or list it in the App Store | Versions and releases — `references/app-publishing.md`. `swell app push` reaches the test environment only |
 | Run your version of an installed app in its place, with its settings and data | `--replace-app` — `references/app-publishing.md`, "Replacing an installed app" |
@@ -200,14 +200,6 @@ Two non-obvious traps distinguish extension work from ordinary app work:
 2. **Binding paths differ by extension type.** Payment alt methods, payment card gateways, shipping carriers, and tax each bind through a different native settings path with a different key shape — never reuse one shape for another.
 
 **Read** `references/app-integrations.md` **first**. **Then** load exactly one of `references/payment-extensions.md` (for `payment`) or `references/shipping-tax-extensions.md` (for `shipping`/`tax`). Do not load the other type's reference.
-
-## Channel apps
-
-A channel app (`"type": "channel"`) keeps a marketplace or a product feed in step with a sales channel: a selection of the store's products that the merchant controls. Branch here when the app publishes the store's catalog somewhere else, or when `swell.json` has `type: "channel"` or `sales_channels`. **Read `references/channel-apps.md` first.** Three rules shape the design:
-
-1. **The merchant connects the app to a channel; the app can't.** Until then it carries no products. The channel's slug can differ from the one `swell.json` proposes, so read it from the event or the app's settings.
-2. **`sales_channel.mode_updated` means reconcile everything.** A mode switch or a reset sends no product events. Read the catalog with `$sales_channel: { channel }`, upsert each product, then remove the listings that weren't in the scan.
-3. **On product events, trust `req.data.$in_channel`.** Upsert the listing when it is true, remove it when it is false.
 
 ## Rules that cut across blocks
 

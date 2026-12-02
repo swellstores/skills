@@ -1,0 +1,1 @@
+Our Swell app uses one OAuth client registration at an invoicing service. Each merchant clicks Connect in the dashboard to link their own account, and a later app function needs to send invoices for that store. What should the start route and callback do, and where should each credential be saved and read?

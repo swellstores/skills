@@ -1,25 +1,24 @@
 # Consent for ad attribution
 
-On a store with ad attribution turned on, Swell records how a shopper arrived (click ids such as `gclid` or `fbclid`, UTM tags, the landing page and the referrer) and writes it to the order with the shopper's consent, so that an ads app can report the purchase. The storefront's part is one call: the consent banner passes the shopper's answer to `swell.consent.set()`. Needs swell-js 5.9.4, or 5.11.0 on a storefront Swell doesn't serve.
+When the merchant enables ad attribution, the storefront reports the shopper's consent through `swell.consent.set()` (swell-js 5.9.4+). Swell uses it to decide which visit and ad signals to record.
 
 ## Where Swell captures
 
-| Storefront | Tagged landings |
+| Capture path | When a tagged landing is recorded |
 | --- | --- |
-| A storefront app at its `swell.store` address, and purchase links | Captured by Swell as it serves the page |
-| A headless storefront on its own host | Reported from the browser by swell-js 5.11.0 or later, when the client is created |
-| A custom domain that doesn't pass through Swell | Not captured. Hosted checkout still carries a visit captured elsewhere |
-| Proxima (Liquid) themes and V1 storefronts | Not captured |
+| Swell serves the landing | On an app storefront's `swell.store` address or a purchase link, the gateway records the visit when it can verify the shopper's IP. |
+| Browser SDK on a headless storefront | On a custom domain, swell-js 5.11.0+ reports the landing when initialized in the browser with the store's own `swell.store` API address. A `url` pointing at the storefront's proxy prevents direct capture. |
+| Neither path | No new visit is recorded. This includes V1 storefronts and Proxima (Liquid) themes. Hosted checkout can still recover an earlier visit linked to the cart. |
 
 - **A visit starts only with a click id or a `utm_*` tag in the landing URL.** A referrer or an ad cookie alone starts none.
-- **A headless client must call the store's own `swell.store` address.** With a `url` option that points at the storefront's own server, nothing is recorded: Swell would see the server's IP address and country in place of the shopper's.
 - **The merchant's setting decides what happens before the shopper answers.** "By region": in the United States capture runs until the shopper opts out, and elsewhere, or when the country is unknown, it waits for an opt-in. "Opt-in everywhere": every shopper must opt in, and until then Swell stores no visit and sets no cookie. Read `rule` from the call's answer instead of working the region out.
 
 ## `swell.consent.set()`
 
 ```js
-// From the consent tool's callback, in the browser
-await swell.consent.set({ analytics: true, marketing: true, sale_of_data: true });
+// In the browser, map the banner's explicit answers to the Swell keys below.
+// For example, a shopper who only declined marketing gives { marketing: false }.
+await swell.consent.set(choices);
 ```
 
 | Purpose | Allows | When withdrawn |

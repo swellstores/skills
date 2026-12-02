@@ -177,9 +177,11 @@ ${output}`;
         verdict = j.result || ''; cost = j.total_cost_usd || 0;
       } catch {}
       const lines = verdict.trim().split('\n').map((l) => l.trim()).filter(Boolean);
-      const last = [...lines].reverse().find((l) => /VERDICT:\s*(PASS|FAIL)/i.test(l)) || '';
-      const reason = lines.filter((l) => !/VERDICT:/i.test(l)).join(' ');
-      resolve({ pass: /VERDICT:\s*PASS/i.test(last), detail: `${last || 'no verdict'}: ${reason}`.slice(0, 400), cost });
+      const last = lines.at(-1);
+      const pass = last === 'VERDICT: PASS';
+      const valid = pass || last === 'VERDICT: FAIL';
+      const detail = valid ? [last, ...lines.slice(0, -1)] : ['Missing final verdict', ...lines];
+      resolve({ pass, detail: detail.join(' ').slice(0, 400), cost });
     });
     proc.stdin.end(prompt);
   });
@@ -203,6 +205,16 @@ async function grade(grader, run) {
 }
 
 // ---------- main ----------
+const skillDir = join(PLUGIN_DIR, 'skills');
+for (const skill of readdirSync(skillDir, { withFileTypes: true })) {
+  if (!skill.isDirectory()) continue;
+  const file = join(skillDir, skill.name, 'SKILL.md');
+  const { description } = parseFrontmatter(readFileSync(file, 'utf8')).meta;
+  if (typeof description !== 'string' || !description.trim() || [...description].length > 1024) {
+    throw new Error(`${file}: description must contain 1–1024 characters`);
+  }
+}
+
 const cases = loadCases();
 if (!cases.length) { console.error('No cases matched.'); process.exit(2); }
 const arms = CFG.arms === 'both' ? [true, false] : [true];

@@ -1,6 +1,6 @@
 # Channel apps
 
-A channel app keeps a marketplace or a product feed in step with one of the store's **sales channels**: a named selection of products that the merchant controls. This file covers the app: its manifest, how it gets its channel, and the two functions that keep listings right. Reading a channel's catalog and writing a product's selection through the API are in the `swell-backend-api` skill, `references/products-inventory.md`, "Sales channels".
+A channel app syncs a marketplace or product feed with a merchant-selected catalog. For Backend API reads and writes, see "Sales channels" in the `swell-backend-api` skill's `references/products-inventory.md`.
 
 Needs `@swell/cli` 2.9.46 and `@swell/app-types` 1.5.0.
 
@@ -15,7 +15,7 @@ Needs `@swell/cli` 2.9.46 and `@swell/app-types` 1.5.0.
 swell create app my_marketplace -t channel -y
 ```
 
-The CLI sets `"type": "channel"`, proposes a channel with the app's id as its slug, and writes the two functions that do the work, with a `TODO` wherever the outside service is called: `functions/channel-sync.ts` reconciles the whole catalog, and `functions/product-sync.ts` updates or removes one listing.
+The CLI proposes the app's id as the channel slug and scaffolds `functions/channel-sync.ts` and `functions/product-sync.ts`. Implement the marketplace calls at their `TODO`s.
 
 ```json
 {
@@ -52,7 +52,7 @@ if (!channel || !sales_channels[channel].mode) return; // not connected, or stil
 
 ## Reconcile the whole catalog
 
-`sales_channel.mode_updated` reaches the app's functions with `req.data.channel`, `req.data.mode` and `req.data.previous_mode`:
+Subscribe with `model: { events: ['sales_channel.mode_updated'] }` in `functions/channel-sync.ts`. Read `channel`, `mode` and `previous_mode` from `req.data`.
 
 | The merchant | Who gets it | `mode` / `previous_mode` |
 | --- | --- | --- |
@@ -62,42 +62,20 @@ if (!channel || !sales_channels[channel].mode) return; // not connected, or stil
 | Reset the channel's products | Every active app on the channel | Current / current |
 | Turned this app back on, or reinstalled it with its data kept | This app | Current / current |
 
-**A mode switch or a reset sends no product events**, so this event is the only sign that the whole catalog changed. Reconcile on every delivery, also when the two modes are equal.
+Reconcile on every delivery, including equal modes. A switch or reset sends no product events.
 
-```ts
-export const config: SwellConfig = {
-  description: 'Reconcile the marketplace catalog',
-  model: { events: ['sales_channel.mode_updated'] },
-};
+1. Read every page with the slug from `req.data.channel`. For a manual resync, use the settings check above. Products included by default have no stored override to filter on.
 
-export default async function (req: SwellRequest) {
-  const { channel } = req.data;
-  if (!channel) return;
-  const catalog = catalogFor(req); // your adapter for the outside service
-  const seen = new Set<string>();
-  for (let page = 1; ; page++) {
-    const { results, page_count } = await req.swell.get('/products', {
-      $sales_channel: { channel },
-      limit: 100,
-      page,
-      sort: 'id asc',
-    });
-    for (const product of results) {
-      await catalog.upsert(product);
-      seen.add(product.id);
-    }
-    if (page >= page_count) break;
-  }
-  await catalog.removeExcept(seen);
-}
-```
+   ```ts
+   const { results, page_count } = await req.swell.get('/products', {
+     $sales_channel: { channel }, page, limit: 100, sort: 'id asc',
+   });
+   ```
 
-- **Read the catalog with `$sales_channel: { channel }`**, never by filtering on the product's stored `sales_channels` field: a product included by the channel's default has no value there.
-- **Remove stale listings only after every page and upsert succeeded.** A scan with zero results, once a mode is set, means every listing of this installation goes.
-- **Key listings by the Swell product id**, and scope the adapter's writes to the listings this app owns for the store and environment.
-- **A delivery can repeat.** Make an upsert reuse the same listing, and treat removing a listing that is gone as success.
-- **A large catalog outlasts a function's 10 seconds.** Start a workflow from the handler, `await req.swell.workflows.create('sync-catalog', { channel })` (`references/functions-workflows.md`): one page per step, stale listings removed after the last page.
-- **A manual resync** runs the same scan with the slug from the app's settings, after the check under "How the app gets its channel".
+2. Upsert by Swell product id and track the IDs seen in this run. Scope external writes to this installation's listings. Repeated deliveries must reuse the same listing, and removing a missing listing should succeed.
+3. After every page and upsert succeeds, remove listings absent from this run. An empty scan clears the installation's listings. If a product or mode change overlaps the scan, skip stale-listing removal and rescan after the overlapping work finishes. A change during removal also needs a fresh scan.
+
+If the scan may exceed the function's 10 seconds, start a workflow with `await req.swell.workflows.create('sync-catalog', { channel })`. Process one page per step and persist the seen IDs for that run across steps (`references/functions-workflows.md`).
 
 ## Sync one product
 
@@ -110,12 +88,15 @@ export const config: SwellConfig = {
 export default async function (req: SwellRequest) {
   const product = req.data;
   if (!product.id) return; // deleted since the event: product.deleted follows
-  const catalog = catalogFor(req);
+  const catalog = catalogFor(req); // your marketplace adapter
   if (product.$in_channel) {
     await catalog.upsert(product);
-  } else {
-    await catalog.remove(product.id);
+    return;
   }
+  const { sales_channels = {} } = await req.swell.settings();
+  const [bound] = Object.values(sales_channels);
+  if (!bound?.mode) return;
+  await catalog.remove(product.id);
 }
 ```
 

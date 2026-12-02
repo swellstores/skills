@@ -79,7 +79,7 @@ Cancel with `PUT /orders/<id>` and `{ canceled: true }`.
   { "type": "channel_app", "source": "subscription", "app_id": "…", "subscription_id": "…", "slug": "my_marketplace" }
   ```
 
-- **Count a channel's sales by `channel.slug`.** It stays the same when the merchant replaces the app on the channel. For one app's sales use `where: { 'channel.type': 'channel_app', 'channel.app_id': '<app record id>' }`: a filter on the source `app` misses the renewals.
+- **Count a sales channel's orders across apps** with `where: { 'channel.slug': slug }`. For one app, including renewals, use `where: { 'channel.app_id': appRecordId }`. Add `'channel.type': 'channel_app'` to count only its channel-app sales. An integration app creates `online_store` orders.
 - **Records from before channels have no `channel`**, and orders made from such carts have `null`: check `if (!record.channel)`. Only the references that apply are stored, so check one by its value, not with `=== null`. `GET /:storefronts/<id>` gives a storefront's name.
 - **Leave `channel` and `attribution` out of every write.** A value in a body is dropped without an error, and a later release refuses it with `READONLY`. To keep where an imported order came from, write it to a field of your own, such as `metadata.source`.
 
@@ -114,7 +114,7 @@ Cancel with `PUT /orders/<id>` and `{ canceled: true }`.
 }
 ```
 
-- **Many orders have none**: test `if (!order.attribution)`. Orders created in the dashboard or through this API never have it, nor do subscription renewals and orders from storefronts where Swell captures nothing (the `swell-frontend-api` skill, `references/consent.md`). A missing `attribution` gives no permission to send.
+- **Skip the purchase event if `order.attribution` is absent.** Dashboard orders, direct Backend API orders and subscription renewals have no snapshot. Hosted checkout can carry a visit recorded earlier (see `references/consent.md` in `swell-frontend-api`).
 - **Act on `consent.effective`**, which applies the store's rule to the shopper's answers (`null` when not given):
   - `marketing: true` is required before the server sends a purchase event. Without it Swell keeps no click id value, ad cookie or device for the order.
   - `sale_of_data: false` means sending with the ad platform's restricted-processing option, such as Meta's Limited Data Use, or not sending where the platform has none.

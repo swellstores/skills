@@ -77,6 +77,8 @@ assertions. Each one is a mistake an agent makes without the skill:
 | `transaction-atomicity` | validation failures do **not** roll a transaction back |
 | `storefront-app-field-visibility` | `$app` fields reach a storefront only when the app marks them public |
 | `sales-channel-server-render` | a storefront built with a secret key reads the Online Store's catalog with `$sales_channel`, or it shows products the merchant hid |
+| `oauth-installation-credentials` | the provider client secret is shared across installations and each merchant's OAuth token is stored in its own settings |
+| `attribution-purchase-consent` | effective consent permits a restricted purchase event, and an order with no attribution is skipped |
 | `cli-environment-safety` | `swell api` writes to **test** unless `--live` is passed |
 | `product-import-stock-tracking` | `stock_tracking` must be set or stock never decrements |
 | `webhook-not-firing` | `enabled` defaults to false; there is no signing secret to set |
