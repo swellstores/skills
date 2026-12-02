@@ -1,6 +1,6 @@
 ---
 name: swell-app
-description: "Use this skill to build, modify, deploy, publish or debug Swell apps with the swell CLI. Covers admin, integration and code-based storefront apps: models, dashboard views and actions, functions and workflows, settings, notifications, webhooks, checkout extensions, components for admin content fields and frontends, and their UI built from the Swell UI kit (@swell/swell-ui, <swell-*> elements). Frontends use managed Swell hosting or self-hosting in the developer's Cloudflare account. Apply for swell.json, app resource directories, app-lifecycle CLI commands, app namespaces and model triggers, or @swell/apps-sdk runtime setup inside an app. Pair with swell-backend-api or swell-frontend-api for data and commerce operations, and with swell-storefront-extensions for what the app adds to storefronts. Independent API consumers without the Swell app lifecycle use the relevant API skill directly. Excludes themes and swell theme commands (swell-themes), other commerce platforms and generic Cloudflare work."
+description: "Build, debug, deploy and publish Swell apps with the swell CLI. Use for swell.json, app models, dashboard views and actions, functions and workflows, permissions, settings, app secrets, OAuth connections, webhooks, notifications, checkout extensions, app components and frontends with @swell/apps-sdk or the Swell UI kit. Covers admin and integration apps, channel apps that publish a marketplace catalog or product feed, and code-based storefront apps. Pair with swell-backend-api or swell-frontend-api for commerce operations, or swell-storefront-extensions for extending an existing storefront. Independent API clients use the corresponding API skill. Themes and swell theme commands use swell-themes."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -18,6 +18,7 @@ Independent integrations and storefronts that connect directly to the APIs, with
 | --- | --- |
 | `admin` | Extends a store: data, dashboard views and actions, server logic, and optionally custom dashboard pages |
 | `integration` | The same blocks, for an app that connects the store to an outside service. It can declare extension slots that plug into Swell's own payment, shipping or tax flows — see "Integration apps and extensions" |
+| `channel` | Lists products from a sales channel the merchant selects |
 | `storefront` | The store's own site for shoppers, written in code in `frontend/`; managed hosting by default, with Cloudflare self-hosting supported |
 | `theme` | A theme for a storefront app: Wave (React sections on `@swell/wave-theme-core`) or Proxima (Liquid). Use the `swell-themes` skill, not app rules |
 
@@ -40,11 +41,16 @@ An app is assembled from the blocks below. Start from the need, pick the smalles
 | Tell an external service that something happened | Webhook; a function when the call needs logic, signing or a custom payload |
 | Send an email when a record is created or changes | Notification |
 | Let the merchant configure the app, including provider credentials | Settings |
+| Keep the developer's own credential, the same for every store, such as an OAuth client secret | App secret — `references/settings.md` |
+| Connect the merchant's account at an outside service with OAuth | OAuth relay — `references/oauth.md` |
 | A dashboard screen that views and actions cannot express | Frontend of an `admin` or `integration` app |
 | The store's own site for shoppers | Frontend of a `storefront` app; or a theme for Wave, Swell's storefront app with a visual editor (`swell-themes`) |
 | Show the app's data, a form, a widget or pages of its own on the store's storefront | Storefront extensions in `swell.json` — the `swell-storefront-extensions` skill |
 | A payment method, shipping rates or tax calculation inside Swell's checkout | Integration extension |
+| Publish a catalog on a marketplace or product feed | [Channel app](references/channel-apps.md) (`sales_channels` and listing sync) |
+| Report purchases to an ad platform, with the shopper's consent | Function on `order.created` that reads the order's `attribution` — the `swell-backend-api` skill, `references/orders-payments.md`, "Attribution" |
 | Put the app in the live environment or in other stores, or list it in the App Store | Versions and releases — `references/app-publishing.md`. `swell app push` reaches the test environment only |
+| Run your version of an installed app in its place, with its settings and data | `--replace-app` — `references/app-publishing.md`, "Replacing an installed app" |
 
 ## Building blocks
 
@@ -52,7 +58,7 @@ Each folder holds one kind of block, and a file's name decides what it becomes: 
 
 ### Manifest — `swell.json`
 
-The app's `id`, `name`, `type`, `version` and `permissions`, plus `frontend.hosting` when there is a frontend and `extensions[]` for integration slots. **Always declare `permissions`**: empty or absent means full access to the store (see "Permissions"). Listing fields fill the App Store listing: `references/app-publishing.md`, "Listing". The price is set in the partner dashboard, not `swell.json`: same file, "Price".
+The app's `id`, `name`, `type`, `version` and `permissions`, plus `frontend.hosting` when there is a frontend, `extensions[]` for integration slots and `sales_channels` for a channel app. **Always declare `permissions`**: empty or absent means full access to the store (see "Permissions"). Listing fields fill the App Store listing: `references/app-publishing.md`, "Listing". The price is set in the partner dashboard, not `swell.json`: same file, "Price".
 
 ### Data models — `models/*.json`
 
@@ -109,7 +115,7 @@ Limits that hold for every function:
 
 - **Edge runtime (Cloudflare Workers), not Node.js**: Web APIs such as `fetch` and Web Crypto, no Node built-ins.
 - **A 10-second limit**, detailed in `references/functions.md`. Work that does not fit is a workflow.
-- **No environment variables or secrets.** Configuration comes from the app's settings only (see "Configuration and secrets").
+- **No environment variables.** Configuration comes from the app's settings, and the developer's own credentials from app secrets, `req.appSecrets` (see "Configuration and secrets").
 - **A function acts as the app**, with the app's `permissions`, whoever or whatever triggered it. `req.swell` is its client to the store's data and follows Backend API semantics.
 
 Read `references/functions.md` before writing a function — the `req` object, payload shapes per trigger, errors, local testing — and the trigger's own reference where the table names one. When a deployed function, hook or webhook does not fire, start with "When a function does not run" there — except for an extension function of an integration app, where `swell inspect extensions` comes first (see "Integration apps and extensions").
@@ -129,7 +135,7 @@ Read `references/functions-workflows.md` before writing one.
 The app's configuration, edited by the merchant on the app's page in the dashboard and read in code with `settings()`. Use it for the merchant's own provider credentials, feature flags and options; every kind of condition reads it as `$settings`. Settings files can also carry actions.
 
 - Values belong to one store and environment. An installed app starts with empty values.
-- Settings are the only configuration channel for functions and managed frontends, and they are not a secret store (see "Configuration and secrets").
+- Settings configure functions and managed frontends, and they are not a secret store (see "Configuration and secrets").
 
 Read `references/settings.md` before authoring a settings file.
 
@@ -223,8 +229,9 @@ Read `references/permissions.md` before declaring or changing permissions. It ow
 ### Configuration and secrets
 
 - Settings are the configuration channel for deployed functions and managed frontends; local environment files do not provision runtime variables or bindings. A frontend self-hosted on Cloudflare can use its own bindings and secrets.
-- A `secret` settings field hides the value in the dashboard. It is stored and returned like any other setting, and other installed apps with access to settings can read it.
-- A secret the merchant must not see cannot live in settings, functions or a managed frontend. Keep it in the developer's own service, or in a frontend hosted in the developer's own Cloudflare account. Never put one in app code or in `assets/`.
+- **App secrets** hold the developer's own credentials, the same for every store: `swell app secret set <NAME>`, read as `req.appSecrets.<NAME>` in deployed functions. Workflows and frontends don't get them, and they are empty in functions that run locally under `swell app dev`.
+- A `secret` settings field hides the value in the dashboard. It is stored and returned like any other setting, and other installed apps with access to settings can read it. Use it for one store's credential, such as the token an OAuth connection returns (`references/oauth.md`).
+- A managed frontend has no secrets of its own: call a function that reads the app secret, or host the frontend in the developer's own Cloudflare account. Never put a secret in app code or in `assets/`.
 
 `references/settings.md` owns configuration and credential handling; `references/frontend.md` owns provisioning through Cloudflare self-hosting.
 
@@ -242,7 +249,9 @@ The CLI runs the whole cycle: discover → scaffold → validate → deploy → 
 | `swell app dev` | Local tunnel; model hooks, model events and dashboard actions execute locally, and the frontend is previewed through Swell |
 | `swell app pull` | Adopt an existing app — a two-way sync, not a download |
 | `swell app action <id>` | Run an app action as a dashboard user does: `references/actions.md`, "Verify" |
-| `swell app version` / `install` / `release` | Publishing lifecycle — see `references/app-publishing.md` |
+| `swell app secret {set\|list\|unset}` | The developer's credentials for functions — `references/settings.md` |
+| `swell app info` | The app's record, with the OAuth callback URL to register with a provider |
+| `swell app version` / `install` / `uninstall` / `release` | Publishing lifecycle — see `references/app-publishing.md` |
 | `swell logs [-f]` | Remote logs for functions, webhooks and API calls |
 
 Five behaviours that decide whether a deploy actually did what you think:
@@ -310,7 +319,8 @@ Load a reference when its block is in play; none of them needs to be read up fro
 | `references/functions-hooks.md` | The function is a `before:` / `after:` hook |
 | `references/functions-routes.md` | The function is an HTTP route |
 | `references/functions-workflows.md` | Writing a workflow |
-| `references/settings.md` | Authoring settings; handling credentials |
+| `references/settings.md` | Authoring settings; handling credentials and app secrets |
+| `references/oauth.md` | Connecting a provider with OAuth: the callback URL, `req.oauth`, the token in settings |
 | `references/permissions.md` | Declaring or changing `permissions`; a 403 from the app's own client |
 | `references/webhooks.md` | Adding or debugging a webhook |
 | `references/notifications.md` | Authoring an email notification |
@@ -322,4 +332,5 @@ Load a reference when its block is in play; none of them needs to be read up fro
 | `references/ui-kit.md` | The UI of a component or a frontend: the Swell UI kit (`@swell/swell-ui`) |
 | `references/payment-extensions.md` | A `payment` extension or a checkout payment component |
 | `references/shipping-tax-extensions.md` | A `shipping` or `tax` extension |
-| `references/app-publishing.md` | Versions, installing in other stores, releasing, billing and listing fields |
+| `references/channel-apps.md` | A `channel` app: its manifest, its channel, reconciling a catalog and syncing listings |
+| `references/app-publishing.md` | Versions, installing in other stores, uninstalling, replacing an installed app, releasing, billing and listing fields |

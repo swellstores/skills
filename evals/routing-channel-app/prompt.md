@@ -1,0 +1,1 @@
+I'm building a Swell app that lists a merchant's products on our marketplace. Product edits can arrive before the merchant finishes setup or while a catalog sync is running. How should we set up the app and keep listings correct as the merchant changes the selection, edits products or removes them? Just the design and key code.

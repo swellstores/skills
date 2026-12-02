@@ -27,7 +27,9 @@ The CLI validates only that the value is an array — there is no enum, so a typ
 | reads who a store user is from `/:users/<id>` (a dashboard frontend, an action's `$action.user_id`) | `read_:users`, colon included |
 | `req.swell.transaction([...])` | `write_:transaction`, plus the scope of every operation inside |
 | `POST /:batch` | `write_:batch` — also for a batch of reads — plus the scope of every operation inside |
+| reads the device, click ids or ad cookies of an order's attribution (`expand=attribution.device,attribution.ads`) | `read_adsignals`, next to `read_orders` |
 
+- **`read_orders` does not cover an order's ad signals.** Without `read_adsignals` the `expand` returns the order without the two links, and no error.
 - **The wrapper scope does not cover what is inside.** Each operation of a transaction or batch is checked on its own. In a transaction an operation outside the app's scopes aborts the set with `transaction_op_failed` and status 403; in a batch the call succeeds and that operation's slot holds the same 403 message as `$error`.
 
 ## Changing permissions

@@ -1,0 +1,1 @@
+Our Swell app reports purchases to an ad platform that supports restricted processing. For one order, `attribution.consent` has `marketing: null`, `sale_of_data: false` and `effective: { marketing: true, sale_of_data: false }`. Should the app send this purchase, and in which mode? What should the same handler do for an order with no attribution?

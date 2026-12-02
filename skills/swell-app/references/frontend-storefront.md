@@ -74,6 +74,13 @@ The scaffold's home page is a demonstration of three patterns. A storefront keep
 - **Swell owns some paths**, `/checkout/` among them; the list is in `references/frontend.md`. Put the storefront's own endpoints under `/app-api` and choose other names for pages.
 - **Commerce operations are not documented here.** Which methods exist, what they take, what a cart, product or order contains, pricing, variants, accounts, subscriptions and localization are covered by the `swell-frontend-api` skill; this reference only places those calls on the right side of the server/browser line.
 
+## Ad attribution
+
+On a store with ad attribution turned on, Swell records tagged landings on the storefront's `swell.store` address by itself. The storefront adds one thing, the consent banner's call: the `swell-frontend-api` skill, `references/consent.md`.
+
+- **Call `consent.set()` on the browser client**, `useSwell()`, from the consent tool's callback in a client component. It rejects on the server, so not from a server action or a route handler.
+- **Keep the scaffold's cookie wiring.** Swell's `swell-visitor` cookie links the cart to the visit, and `getStorefront()` passes it on from the request's cookies. An adapter that returns only `swell-session` loses the attribution of carts built on the server.
+
 ## Preview and verify
 
 ```bash

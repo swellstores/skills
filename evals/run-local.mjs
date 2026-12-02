@@ -111,9 +111,18 @@ function loadCases() {
 }
 
 // ---------- run one agent turn ----------
+// An installed copy of this marketplace's plugins would load next to --plugin-dir in the "with" arm and
+// fire in the baseline, so every run switches it off.
+const marketplace = JSON.parse(readFileSync(join(PLUGIN_DIR, '.claude-plugin', 'marketplace.json'), 'utf8'));
+const disableInstalled = JSON.stringify({
+  enabledPlugins: Object.fromEntries(marketplace.plugins.map((p) => [`${p.name}@${marketplace.name}`, false])),
+});
+
 function runClaude(prompt, { withPlugin }) {
   return new Promise((resolve, reject) => {
-    const a = ['-p', '--output-format', 'stream-json', '--verbose', '--max-turns', String(CFG.maxTurns)];
+    // `claude -p` refuses a plugin's skill unless the Skill tool is allowed.
+    const a = ['-p', '--output-format', 'stream-json', '--verbose', '--max-turns', String(CFG.maxTurns),
+      '--allowedTools', 'Skill', '--settings', disableInstalled];
     // Neutral cwd keeps the agent from treating the repo as its project, but the
     // skill must still be able to read its own reference files.
     if (withPlugin) a.push('--plugin-dir', PLUGIN_DIR, '--add-dir', PLUGIN_DIR);
@@ -124,7 +133,7 @@ function runClaude(prompt, { withPlugin }) {
     proc.stderr.on('data', (d) => (stderr += d));
     proc.on('error', reject);
     proc.on('close', () => {
-      const toolUses = [];
+      const toolUses = [], failedIds = new Set();
       let result = '', cost = 0, loadedSkills = [], lastText = '', subtype = '';
       for (const line of stdout.split('\n')) {
         if (!line.trim()) continue;
@@ -133,8 +142,13 @@ function runClaude(prompt, { withPlugin }) {
           loadedSkills = ev.skills || [];
         } else if (ev.type === 'assistant') {
           for (const block of ev.message?.content || []) {
-            if (block.type === 'tool_use') toolUses.push({ name: block.name, input: JSON.stringify(block.input) });
+            if (block.type === 'tool_use') toolUses.push({ id: block.id, name: block.name, input: JSON.stringify(block.input) });
             else if (block.type === 'text' && block.text.trim()) lastText = block.text;
+          }
+        } else if (ev.type === 'user' && Array.isArray(ev.message?.content)) {
+          // A refused or failed call is not a call that happened: a denied Skill loads nothing.
+          for (const block of ev.message.content) {
+            if (block.type === 'tool_result' && block.is_error) failedIds.add(block.tool_use_id);
           }
         } else if (ev.type === 'result') {
           result = ev.result || '';
@@ -146,7 +160,7 @@ function runClaude(prompt, { withPlugin }) {
       // A run that exhausts --max-turns emits no `result`; grade its last message
       // rather than handing the judge an empty string.
       if (!result && lastText) result = lastText;
-      resolve({ result, toolUses, cost, loadedSkills, subtype });
+      resolve({ result, toolUses: toolUses.filter((t) => !failedIds.has(t.id)), cost, loadedSkills, subtype });
     });
     proc.stdin.end(prompt);
   });
@@ -154,16 +168,19 @@ function runClaude(prompt, { withPlugin }) {
 
 // ---------- graders ----------
 async function judge(criteria, output) {
-  const prompt = `You are grading one response against a rubric. Reply with exactly PASS or FAIL on the first line, then one short sentence of justification.
+  // Reasoning first, verdict last: a judge made to answer PASS or FAIL before reasoning often contradicts
+  // itself in the next sentence ("FAIL ... wait, it does").
+  const prompt = `You are grading one response against a rubric. Check each requirement of the rubric against the response in a few short sentences, then end with a last line that is exactly VERDICT: PASS or VERDICT: FAIL.
 
 RUBRIC:
 ${criteria}
 
 RESPONSE TO GRADE:
 ${output}`;
-  const a = ['-p', '--output-format', 'json', '--max-turns', '1', '--model', CFG.judgeModel];
+  // No tools: with one turn, a judge that greps the skills to check a claim ends with an empty result.
+  const a = ['-p', '--output-format', 'json', '--max-turns', '1', '--model', CFG.judgeModel, '--tools', ''];
   return new Promise((resolve) => {
-    const proc = spawn('claude', a, { stdio: ['pipe', 'pipe', 'ignore'] });
+    const proc = spawn('claude', a, { stdio: ['pipe', 'pipe', 'ignore'], cwd: SANDBOX });
     let out = '';
     proc.stdout.on('data', (d) => (out += d));
     proc.on('close', () => {
@@ -174,7 +191,12 @@ ${output}`;
         const j = Array.isArray(parsed) ? parsed.find((e) => e.type === 'result') || {} : parsed;
         verdict = j.result || ''; cost = j.total_cost_usd || 0;
       } catch {}
-      resolve({ pass: /^\s*PASS/i.test(verdict), detail: verdict.split('\n').slice(0, 2).join(' ').trim(), cost });
+      const lines = verdict.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+      const last = lines.at(-1);
+      const pass = last === 'VERDICT: PASS';
+      const valid = pass || last === 'VERDICT: FAIL';
+      const detail = valid ? [last, ...lines.slice(0, -1)] : ['Missing final verdict', ...lines];
+      resolve({ pass, detail: detail.join(' ').slice(0, 400), cost });
     });
     proc.stdin.end(prompt);
   });
@@ -198,6 +220,16 @@ async function grade(grader, run) {
 }
 
 // ---------- main ----------
+const skillDir = join(PLUGIN_DIR, 'skills');
+for (const skill of readdirSync(skillDir, { withFileTypes: true })) {
+  if (!skill.isDirectory()) continue;
+  const file = join(skillDir, skill.name, 'SKILL.md');
+  const { description } = parseFrontmatter(readFileSync(file, 'utf8')).meta;
+  if (typeof description !== 'string' || !description.trim() || [...description].length > 1024) {
+    throw new Error(`${file}: description must contain 1–1024 characters`);
+  }
+}
+
 const cases = loadCases();
 if (!cases.length) { console.error('No cases matched.'); process.exit(2); }
 const arms = CFG.arms === 'both' ? [true, false] : [true];
