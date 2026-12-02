@@ -113,7 +113,7 @@ An app's price is set in the partner dashboard, not in `swell.json`: open the ap
 | Billing (`price_interval`) | Monthly or One-time | Themes are one-time. A paid app with installs can't switch between the two |
 | Free trial (`price_trial_days`) | 0 to 30 days | Not for themes |
 
-Companion apps are always free. A price can't change while a sale is scheduled or running. When a monthly price goes up (or a free app becomes paid monthly), stores that already have the app keep the old price for 30 days and are emailed; new installs pay the new price at once. A one-time app's existing installs pay the price they installed at, or nothing if they installed it while it was free.
+A price can't change while a sale is scheduled or running. When a monthly price goes up (or a free app becomes paid monthly), stores that already have the app keep the old price for 30 days and are emailed; new installs pay the new price at once. A one-time app's existing installs pay the price they installed at, or nothing if they installed it while it was free.
 
 ## Listing
 
