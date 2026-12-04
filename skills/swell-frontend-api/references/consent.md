@@ -11,7 +11,7 @@ When the merchant enables ad attribution, the storefront reports the shopper's c
 | Neither path | No new visit is recorded. This includes V1 storefronts and Proxima (Liquid) themes. Hosted checkout can still recover an earlier visit linked to the cart. |
 
 - **A visit starts with a recognized click id or UTM tag** (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`). A referrer or an ad cookie alone starts none.
-- **The merchant's setting decides what happens before the shopper answers.** "By region": in the United States capture runs until the shopper opts out, and elsewhere, or when the country is unknown, it waits for an opt-in. "Opt-in everywhere": every shopper must opt in, and until then Swell stores no visit and sets no cookie. Read `rule` from the call's answer instead of working the region out.
+- **The merchant's setting decides what happens before the shopper answers.** "By region": in the United States capture runs until the shopper opts out, and elsewhere, or when the country is unknown, it waits for an opt-in. "Opt-in everywhere": every shopper must opt in, and until then Swell stores no visit. Read `rule` from the call's answer instead of working the region out.
 
 ## `swell.consent.set()`
 
@@ -29,15 +29,16 @@ await swell.consent.set(choices);
 
 - **Browser only.** On a server the call rejects, so it can't run in a server action or a route handler.
 - **On every page load, send all explicit choices the banner has saved.** Send changes when the shopper makes them. Omit unanswered purposes and skip the call if there are no answers.
-- **Send the choice on the landing page**, even if it was sent on a previous page. The call includes the URL this document loaded with. Under opt-in, consent given on an untagged page may first be recorded on a later tagged landing.
+- **Send the choice on the landing page**, even if it was sent on a previous page. The call includes the URL this document loaded with.
 - **It resolves with the consent Swell holds**: `{ analytics, marketing, sale_of_data, gpc, rule, effective }`, with camelCase keys on a `useCamelCase` client. `effective` is each purpose after the rule: an answer wins, and an unanswered purpose is allowed under `rule: 'opt_out'` and denied under `'opt_in'`. An unanswered `sale_of_data` is also allowed when `marketing` is, and Global Privacy Control (`Sec-GPC: 1`) always turns it off.
 - **It doesn't control the ad pixels.** They follow the merchant's consent tool: never load or block a pixel from what the call resolves with.
 - **An order keeps the consent it was placed with.** A later change affects future orders.
 
 ## The `swell-visitor` cookie
 
-Swell sets `swell-visitor` on the storefront's domain, for 90 days, when it starts recording a shopper. swell-js sends it as the `X-Visitor` header, which links the cart to the visit.
+Swell sets `swell-visitor` on the storefront's domain, for 90 days, when it starts recording a shopper: on the shopper's first answer, a decline too, also on an untagged page, or on a tagged landing that the rule lets Swell record. swell-js sends it as the `X-Visitor` header, which links the cart to the visit.
 
+- **After a full decline the record keeps only the answer**: no visit, click ids or ad cookies. The shopper's orders carry its visitor id and the consent, with no device.
 - **Leave it alone**: don't delete it, rewrite it or make it `HttpOnly`.
 - **A server client's cookie adapter must return it**, so that carts built on the server are linked too. An adapter that answers only for `swell-session` loses the shopper's attribution.
 
