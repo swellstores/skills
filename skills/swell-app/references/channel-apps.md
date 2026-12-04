@@ -32,7 +32,7 @@ The CLI proposes the app's id as the channel slug and scaffolds `functions/chann
 - **`sales_channels` lists exactly one channel**: the one the app proposes. `swell app push` checks it. An optional `name` names a new channel, which otherwise takes the app's name. A channel with one of the reserved slugs below always has Swell's name for it.
 - **A slug** has 3 to 64 characters: lowercase letters, digits and single underscores between them, starting with a letter.
 - **Reserved slugs.** `online_store` is the built-in channel every storefront shares, and an app never proposes it. `apps` is not allowed. An app for one of these platforms proposes the platform's slug, so that all of them share one channel: `tiktok`, `meta` (Facebook & Instagram), `google`, `amazon`, `ebay`, `walmart`, `pinterest`.
-- **Permissions.** The scaffold writes `[]`, which is full access (`references/permissions.md`). Declare `read_products` for the catalog query, and `write_products` if the app changes the selection.
+- **Permissions.** The scaffold writes `all`, which is full access (`references/permissions.md`). Declare `read_products` for the catalog query, and `write_products` if the app changes the selection.
 - **An existing `admin` or `integration` app** becomes a channel app by setting its type to `channel` and adding `sales_channels` and the two functions.
 
 ## How the app gets its channel

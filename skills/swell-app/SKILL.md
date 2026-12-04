@@ -58,7 +58,7 @@ Each folder holds one kind of block, and a file's name decides what it becomes: 
 
 ### Manifest — `swell.json`
 
-The app's `id`, `name`, `type`, `version` and `permissions`, plus `frontend.hosting` when there is a frontend, `extensions[]` for integration slots and `sales_channels` for a channel app. **Always declare `permissions`**: empty or absent means full access to the store (see "Permissions"). Listing fields fill the App Store listing: `references/app-publishing.md`, "Listing". The price is set in the partner dashboard, not `swell.json`: same file, "Price".
+The app's `id`, `name`, `type`, `version` and `permissions`, plus `frontend.hosting` when there is a frontend, `extensions[]` for integration slots and `sales_channels` for a channel app. **Always declare `permissions`**: `all` means full access to the store, and so, deprecated, does an empty or absent array (see "Permissions"). Listing fields fill the App Store listing: `references/app-publishing.md`, "Listing". The price is set in the partner dashboard, not `swell.json`: same file, "Price".
 
 ### Data models — `models/*.json`
 
@@ -222,7 +222,7 @@ Clients share API operations, not necessarily initialization, methods or error b
 
 ### Permissions
 
-`permissions` in `swell.json` limits the app's credentials. **An empty or absent array means full access to the store**, including when the app uses only its own collections or the Storefront client. Always declare the scopes the app uses and nothing more; do not treat the scaffold's empty array as a restricted configuration.
+`permissions` in `swell.json` limits the app's credentials. **`all` means full access to the store.** An empty or absent array also means full access, including when the app uses only its own collections or the Storefront client, but that meaning is deprecated. Always declare the scopes the app uses and nothing more; write `all` only when the app needs full access, and do not keep the scaffold's `all` without deciding.
 
 Read `references/permissions.md` before declaring or changing permissions. It owns scope names, exemptions, wrapper calls, verification and the unresolved case where the app needs no scopes. A successful push does not prove the scope set is correct.
 

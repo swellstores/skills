@@ -1,14 +1,14 @@
 # App Permissions
 
-`swell.json`'s `permissions` array scopes the API credentials the platform issues to the installed app: `req.swell` in functions and workflows, and the Backend client in a frontend. `swell create app` writes `"permissions": []`, and **an empty or absent array means full access** — entries only ever subtract capability.
+`swell.json`'s `permissions` array scopes the API credentials the platform issues to the installed app: `req.swell` in functions and workflows, and the Backend client in a frontend. **`all` means full access**; otherwise the app gets only the scopes listed. `swell create app` writes `"permissions": ["all"]`. An empty or absent array also means full access, but that meaning is deprecated: write `all` when the app needs full access.
 
-**Always declare `permissions` on every app.** The scaffold's empty array is a placeholder, not a decision: leave it and the app ships with full read and write access to the whole store, which merchants see at install time and which turns any bug or leaked credential into store-wide exposure. List the scopes the app actually uses and nothing more.
+**Always declare `permissions` on every app.** The scaffold's `all` is a placeholder, not a decision: leave it and the app ships with full read and write access to the whole store, which merchants see at install time and which turns any bug or leaked credential into store-wide exposure. List the scopes the app actually uses and nothing more.
 
 ## Scope names
 
 **When the app needs no scopes:** an app that uses only exempt operations or the Storefront client still gets full Backend access from `[]`. A supported way to express no Backend access has not been established in this skill. Do not invent a dummy scope or add unrelated permissions to make the array non-empty. State this limitation when proposing such an app; an empty array is not evidence of least privilege.
 
-Entries are `read_<collection>` / `write_<collection>` against the **top-level collection**: `read_products`, `write_orders`. `write_x` implies `read_x`. Child collections collapse to their parent, so `/products:variants` and `/products:apps.<app_id>.<name>` are both covered by `products`.
+Entries are `read_<collection>` / `write_<collection>` against the **top-level collection**: `read_products`, `write_orders`. `write_x` implies `read_x`. Child collections collapse to their parent, so `/products:variants` and `/products:apps.<app_id>.<name>` are both covered by `products`. `all` grants full access whatever else is listed.
 
 The CLI validates only that the value is an array — there is no enum, so a typo like `products_read` deploys clean and grants nothing. A call outside the declared scopes fails with 403 `The client does not have the required permissions: <permission>`, which names the scope to add.
 
@@ -35,7 +35,7 @@ The CLI validates only that the value is an array — there is no enum, so a typ
 ## Changing permissions
 
 - **On a pushed development app, a change takes effect unevenly.** `swell app push` re-syncs permissions in place, and for a while after it the same call can pass and fail from one request to the next. Repeat a check several times before concluding that a scope is missing or that a removed one is still granted.
-- **Changing `permissions` between released versions rotates the installed app's keys.** The platform snapshots the previous permissions with the previous `access_token` and `public_key` into `versioned_permissions` and mints a new pair; the old key keeps authenticating with the *old* scope, so a stale key that "still works" may be silently under-scoped. Re-read the app's keys after any permissions change.
+- **Changing `permissions` between released versions rotates the installed app's keys**, unless the access stays the same, as when `[]` becomes `all`. The platform snapshots the previous permissions with the previous `access_token` and `public_key` into `versioned_permissions` and mints a new pair; the old key keeps authenticating with the *old* scope, so a stale key that "still works" may be silently under-scoped. Re-read the app's keys after any permissions change.
 
 ## Verify
 
