@@ -8,7 +8,7 @@ Setting up a Frontend API client outside a Swell app, keeping the shopper's sess
 | --- | --- |
 | A Swell app frontend | The scaffold's helpers, which already follow every rule here; see the `swell-app` skill, `references/frontend-storefront.md`. Do not create a second client. |
 | A browser, outside an app | `swell.init('<store-id>', '<public_key>')` once. swell-js keeps the session cookie itself. |
-| A server, outside an app | `swell.create('<store-id>', '<public_key>', options)` once per request, with a cookie adapter ("On a server"). `createStorefrontClient` from `@swell/apps-sdk/storefront` (install the `next` tag) builds the same swell-js client from `{ storeId, publicKey }` and an adapter of the same kind. |
+| A server, outside an app | `swell.create('<store-id>', '<public_key>', options)` once per request, with a cookie adapter ("On a server"). `createStorefrontClient` from `@swell/apps-sdk/storefront` builds the same swell-js client from `{ storeId, publicKey }` and an adapter of the same kind. |
 | No JavaScript client | `https://<store-id>.swell.store/api/<path>` with `Authorization: Basic base64(<public_key>)` and the session headers below. |
 
 ## The session
@@ -30,7 +30,7 @@ On a store with ad attribution on, the `swell-visitor` cookie travels too, as `X
 
 **One client per request.** `swell.init()` configures a single client for the whole process, so concurrent requests would share one shopper's session, locale and currency. Call `swell.create()` inside the request for anything that touches the cart, the account, subscriptions or checkout. Clients from `create()` share nothing with each other from swell-js 5.9.0; upgrade an older install first.
 
-**Without a cookie adapter nothing is kept.** On a server swell-js's own cookie functions do nothing: the token is dropped and every call starts a session. The `session` option alone sends a token and still drops the new one that a login or a first cart item returns. Pass both functions:
+**Without a cookie adapter nothing is kept.** On a server swell-js's own cookie functions do nothing: the token is dropped and every call starts a session. From swell-js 5.13.0 the client warns once when this happens. The `session` option alone sends a token but doesn't save the new one that a login or a first cart item returns. Pass both functions:
 
 ```js
 // lib/swell.js: Next.js App Router
