@@ -2,7 +2,7 @@
 
 A checkout component is an app component that the merchant places in Swell's hosted checkout. It renders at a named place of the page, reads the cart, keeps the app's own fields on the cart and its items, calls the app's backend with a token that names the cart, and can hold a step's button. It is built like every component (`components.md`: files, build limits, layout) and runs in the same cross-origin iframe.
 
-Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take a component bound to it with `extension: { id }`, without a placement: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
+Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take components bound to it with `extension: { id }`, which come with the extension the merchant enables: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
 
 ## Declare where it can work
 
@@ -65,7 +65,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 
 - The merchant arranges components in the dashboard's checkout editor, on the Apps tab: a tree of the checkout's groups and sections, where they add a component at a place its `targets` cover, move it, remove it and fill in its placement settings. Shoppers see the arrangement once the merchant publishes it.
 - The editor lists the components of the store's installed apps, at the installed version. A component can be placed several times: each placement is its own frame with its own settings.
-- A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement (`payment-extensions.md`, `shipping-extensions.md`).
+- A payment method's component comes with the payment method the merchant enables, without a placement (`payment-extensions.md`). A delivery option's components come with the carrier, and the merchant orders, sets up and removes them in the editor like placed ones (`shipping-extensions.md`).
 - In the editor's preview the component runs on a demo cart ("In the editor's preview"). A component that fails to load shows its name in its place there, and leaves nothing on a shopper's page.
 
 ## Props
