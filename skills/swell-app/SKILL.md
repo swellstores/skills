@@ -177,13 +177,14 @@ Read `references/frontend.md` before touching `frontend/`, then `references/fron
 
 ### Components — `components/*.{jsx,tsx}`
 
-Browser UI written in Preact. Each top-level file is one component, of one of three kinds:
+Browser UI written in Preact. Each top-level file is one component, of one of four kinds:
 
 - **Admin content field component**: renders a `type: "component"` field of a content view in place of a built-in input, in a cross-origin iframe on the app's own origin. It can call the app's functions and `/app-api` with a platform-verified caller (`req.swellContext`). A default export is required; the build fails without one. Scaffold it with `swell create component <Name> -y` and read `references/components.md` before writing one.
 - **Checkout component**: one whose `targets` name hosted checkout places, usually the mask `checkout.*`, with no `extension`. The merchant places it in the checkout editor; it reads the cart, keeps the app's own cart fields with `value` and `setValue`, takes per-placement settings, can hold a step's button, and calls the app's backend with a token that names the cart. Scaffold with `swell create component <Name> --target 'checkout.*' -y` and read `references/checkout-components.md` before writing one.
 - **Checkout payment component**: one whose `config.extension` is `{ id }` of a `payment` extension in `swell.json`, with `targets: [{ id: 'checkout.payment.methods' }]`. Hosted checkout renders it in the same kind of iframe, in the body of the payment method bound to the extension; it declares its props as `PaymentComponentProps`, returns `{ billing }` from `submit` handlers and calls `props.payment.createIntent(data)`. `call` is deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. Scaffold with `swell create component <Name> --extension <id> --target checkout.payment.methods -y` and read `references/payment-extensions.md` before writing one.
+- **Delivery option component**: one whose `config.extension` is `{ id }` of a `shipping` extension in `swell.json`, with `targets: [{ id: 'checkout.delivery.methods' }]`. Checkout V2 renders it inside the delivery option the extension rated, while the shopper has it chosen; it keeps the shopper's choice, such as a delivery time, in the app's own cart fields, and the checkout rates the cart again once they are saved. Scaffold with `swell create component <Name> --extension <id> --target checkout.delivery.methods -y` and read `references/shipping-extensions.md` before writing one.
 
-A component that a `storefront.embeds` block names is a storefront component block: it declares no target, and the `swell-storefront-extensions` skill covers it. Shipping and tax have no component place, and a storefront renders components only when its own page mounts them with `createComponents` (`references/components.md`, "Other pages"). Components are unrelated to `frontend/`; an app may ship both.
+A component that a `storefront.embeds` block names is a storefront component block: it declares no target, and the `swell-storefront-extensions` skill covers it. Tax has no component place; shopper input for taxes comes from a checkout component (`references/tax-extensions.md`). A storefront renders components only when its own page mounts them with `createComponents` (`references/components.md`, "Other pages"). Components are unrelated to `frontend/`; an app may ship both.
 
 Build a component's UI from the Swell UI kit (`<swell-button>`, `<swell-input>`, …): with `ui: true` in its `config` the platform loads the kit into the frame with the host's look and theme, so a checkout or payment component looks like the checkout around it. Read `references/ui-kit.md` before writing the UI.
 
@@ -194,7 +195,7 @@ Build a component's UI from the Swell UI kit (`<swell-button>`, `<swell-input>`,
 
 ## Integration apps and extensions
 
-Integration apps declare extension slots in `swell.json` that the platform binds into native payment, shipping, or tax flows. Branch here when the requested feature is a payment method, shipping service, or tax service, or when `swell.json` has `type: "integration"` or `extensions[]`, when functions set `config.extension`, or when `components/` has top-level `.tsx`/`.jsx` files that set `config.extension` (checkout payment components; a component without it is an admin field component, `references/components.md`, or a checkout component, `references/checkout-components.md`). Generic integrations (`type: "integration"` without `extensions[]`) need only `references/app-integrations.md`'s manifest section — skip the type-specific references.
+Integration apps declare extension slots in `swell.json` that the platform binds into native payment, shipping, or tax flows. Branch here when the requested feature is a payment method, shipping service, or tax service, or when `swell.json` has `type: "integration"` or `extensions[]`, when functions set `config.extension`, or when `components/` has top-level `.tsx`/`.jsx` files that set `config.extension` (checkout payment and delivery option components; a component without it is an admin field component, `references/components.md`, or a checkout component, `references/checkout-components.md`). Generic integrations (`type: "integration"` without `extensions[]`) need only `references/app-integrations.md`'s manifest section — skip the type-specific references.
 
 Two non-obvious traps distinguish extension work from ordinary app work:
 
@@ -334,7 +335,7 @@ Load a reference when its block is in play; none of them needs to be read up fro
 | `references/checkout-components.md` | A component the merchant places in hosted checkout: places and masks, the cart context, the app's own cart fields, placement settings, holding a step |
 | `references/ui-kit.md` | The UI of a component or a frontend: the Swell UI kit (`@swell/swell-ui`) |
 | `references/payment-extensions.md` | A `payment` extension or a checkout payment component |
-| `references/shipping-extensions.md` | A `shipping` extension |
+| `references/shipping-extensions.md` | A `shipping` extension or its delivery option component |
 | `references/tax-extensions.md` | A `tax` extension |
 | `references/channel-apps.md` | A `channel` app: its manifest, its channel, reconciling a catalog and syncing listings |
 | `references/app-publishing.md` | Versions, installing in other stores, uninstalling, replacing an installed app, releasing, billing and listing fields |

@@ -5,7 +5,10 @@ An app component is a Preact UI that renders a **content field** in the admin in
 The same iframe mechanism renders components in hosted checkout, each kind with its own contract:
 
 - A component whose `targets` name checkout places (`checkout.*` and narrower) is a **checkout component**: the merchant places it in the checkout editor, and it reads the cart and keeps the app's own fields on it — `references/checkout-components.md`.
-- A component with `config.extension: { id }` and `targets: [{ id: "checkout.payment.methods" }]` is a **payment component**, rendered in the body of its payment method (its props typed `PaymentComponentProps`: a `PaymentContext` with the cart and the method, `submit` and `redirect` handlers, `props.payment`) — `references/payment-extensions.md`. Never put `config.extension` on a field component.
+- A component with `config.extension: { id }` and `targets: [{ id: "checkout.payment.methods" }]` is a **payment component**, rendered in the body of its payment method (its props typed `PaymentComponentProps`: a `PaymentContext` with the cart and the method, `submit` and `redirect` handlers, `props.payment`) — `references/payment-extensions.md`.
+- A component with `config.extension: { id }` of a `shipping` extension and `targets: [{ id: "checkout.delivery.methods" }]` is a **delivery option component**, rendered inside the delivery option the extension rated, with the checkout component props and the option as `context.method` — `references/shipping-extensions.md`.
+
+Never put `config.extension` on a field component.
 
 Requires `@swell/cli` 2.9.27, `@swell/apps-sdk` 2.0.0-alpha.6 (types) and `@swell/app-types` 1.2.9 (`req.swellContext`), or later. Earlier SDK releases have no `./components` entry. Payment components need `@swell/cli` 2.9.28 and `@swell/apps-sdk` 2.0.0-alpha.7 (`call`, `targets`). `theme` is typed from `@swell/apps-sdk` 2.0.0-alpha.9. The UI kit (`config.ui`, `ui`) needs `@swell/cli` 2.9.36 and `@swell/apps-sdk` 2.1.0.
 

@@ -2,7 +2,7 @@
 
 A checkout component is an app component that the merchant places in Swell's hosted checkout. It renders at a named place of the page, reads the cart, keeps the app's own fields on the cart and its items, calls the app's backend with a token that names the cart, and can hold a step's button. It is built like every component (`components.md`: files, build limits, layout) and runs in the same cross-origin iframe.
 
-Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. The body of an app's own payment method is a payment component with its own contract: `payment-extensions.md`.
+Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take a component bound to it with `extension: { id }`, without a placement: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
 
 ## Declare where it can work
 
@@ -39,10 +39,10 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | Contact | Sign-up checkboxes | `checkout.contact.optins.before`, `.after` | when the store offers email or SMS sign-up |
 | Contact | Continue button | `checkout.contact.submit.before`, `.after` | |
 | Delivery | Address | `checkout.delivery.address.before`, `.after` | kept out of sight while the shopper picks up |
-| Delivery | Delivery methods | `checkout.delivery.methods.before`, `.after` | |
+| Delivery | Delivery methods | `checkout.delivery.methods.before`, `.after`; `checkout.delivery.methods` inside the chosen option, for the component of the shipping extension that rated it | |
 | Delivery | Pickup | `checkout.delivery.pickup.before`, `.after` | when the cart offers pickup |
 | Delivery | Continue button | `checkout.delivery.submit.before`, `.after` | |
-| Payment | Payment methods | `checkout.payment.methods.before`, `.after` | when the order needs a payment |
+| Payment | Payment methods | `checkout.payment.methods.before`, `.after`; `checkout.payment.methods` inside the chosen method, for the component of its payment extension | when the order needs a payment |
 | Payment | Billing address | `checkout.payment.billing.before`, `.after` | |
 | Payment | Order note | `checkout.payment.note.before`, `.after` | when the store shows the order note |
 | Payment | Pay button | `checkout.payment.submit.before`, `.after` | |
@@ -65,7 +65,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 
 - The merchant arranges components in the dashboard's checkout editor, on the Apps tab: a tree of the checkout's groups and sections, where they add a component at a place its `targets` cover, move it, remove it and fill in its placement settings. Shoppers see the arrangement once the merchant publishes it.
 - The editor lists the components of the store's installed apps, at the installed version. A component can be placed several times: each placement is its own frame with its own settings.
-- A payment method's component comes with the payment method the merchant enables, without a placement (`payment-extensions.md`).
+- A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement (`payment-extensions.md`, `shipping-extensions.md`).
 - In the editor's preview the component runs on a demo cart. Its `setValue` writes stay in the preview, and `props.fetch` sends no token. A component that fails to load shows its name in its place there, and leaves nothing on a shopper's page.
 
 ## Props
@@ -98,6 +98,7 @@ A component mounts once and stays while its section can show. A cart change re-r
 | `cart` | The cart's public fields: items, totals and `currency`, coupon, discounts, gift cards, the shipping address with the chosen service, the delivery options offered, the billing address and method, the signed-in account. It has no store settings, no identifiers that address the cart, and no app's fields. |
 | `step` | The step the shopper has open: `contact`, `delivery` or `payment`; `confirmation` on the order page. |
 | `item` | In `checkout.summary.items` and `checkout.confirmation.items`: that cart item. |
+| `method` | In `checkout.delivery.methods`: the chosen delivery option, `{ id, name }`. |
 | `order` | On the order page: the placed order, with its `number`, items, totals and addresses. |
 
 The context comes from the shopper's browser. Show it, but read the cart on the server before anything that grants value ("Calling the app's backend").

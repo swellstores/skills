@@ -47,7 +47,7 @@ Phase choice:
 - Binding — not phase — is what disables native tax calculation. Once `/settings/taxes.extension_app_id` is set, `applyTaxRules` and the tax integration webhooks are skipped for **both** phases, so an `after:` handler has no native result to coexist with.
 - `before:order.taxes` — runs after existing taxes are cleared and before the order webhook. Prefer this one.
 - `after:order.taxes` — runs after the order webhook.
-- A recalculation where no tax-relevant field changed fires neither phase.
+- A recalculation where no tax-relevant field changed fires neither phase. The app's own fields on a cart or an order are tax-relevant ("Shopper Input").
 
 Bind one phase, not both — both receive the same extension dispatch, so a two-phase app calls the provider twice per calculation.
 
@@ -80,6 +80,51 @@ export default async function (req: SwellRequest) {
 }
 ```
 
+## Shopper Input
+
+A tax extension has no component place of its own. Shopper input that changes taxes, such as a VAT ID or an exemption certificate number, comes from an ordinary checkout component the merchant places (`checkout-components.md`), which saves it in the app's own fields on the cart.
+
+- The tax function reads those fields from `{ ...req.data.$record, ...req.data }.$app?.<app>`, `<app>` being the app's `id` in `swell.json`.
+- When a write changes the own cart fields of the app bound in `/settings/taxes`, the platform applies taxes again in the same write, so the save's answer carries the new totals. Keep such input on the cart, not on its items.
+- Any shopper can write any value to an input field: have the provider check an ID or certificate before it exempts the order.
+
+The component and its cart field (`vat_id` in `models/carts.json`, listed in `public_permissions.input.fields`):
+
+```tsx
+// components/VatId.tsx
+import type { CheckoutContext, ComponentProps } from "@swell/apps-sdk/components";
+
+export const config = {
+  description: "VAT ID for a business purchase",
+  targets: [{ id: "checkout.payment.*" }],
+  ui: true,
+};
+
+type Fields = { vat_id?: string };
+
+export default function VatId({ value, setValue, readonly }: ComponentProps<Fields, CheckoutContext>) {
+  return (
+    <swell-input
+      label="VAT ID"
+      value={value.vat_id ?? ""}
+      readonly={readonly}
+      onchange={(event) => setValue({ ...value, vat_id: event.target.value.trim() })}
+    />
+  );
+}
+```
+
+The tax function reads it:
+
+```typescript
+export default async function (req: SwellRequest) {
+  const cart = { ...req.data.$record, ...req.data };
+  // The VatId component's field: tax_service is the app's id in swell.json
+  const vatId = cart.$app?.tax_service?.vat_id;
+  // ...send vatId with the items to the provider, which checks it before it exempts the order...
+}
+```
+
 ## Settings
 
 Provider credentials are ordinary app settings, read with `req.swell.settings()`. `app-integrations.md` § Settings covers reading one of several settings groups and which config the Admin renders as the extension's panel.
@@ -106,7 +151,7 @@ Verify in order:
 
 Common mistakes:
 
-- Adding `components/*.tsx` for tax UI — no place renders components for tax, so the component deploys but never shows.
+- Binding a component to the tax extension with `config.extension` — tax has no component place; a placed checkout component collects the shopper's input.
 - Treating `order.taxes` as an ordinary async model event.
 - Forgetting `config.extension`, or setting it to a value that doesn't equal the manifest extension `id` — the function misses extension-scoped dispatch.
 - Returning a full provider response instead of the narrow merge fields.

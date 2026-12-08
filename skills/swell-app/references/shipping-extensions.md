@@ -82,7 +82,87 @@ export default async function (req: SwellRequest) {
 }
 ```
 
-Service objects need stable `id`, `name`, `price`; optional `description`, `carrier`, provider metadata.
+Service objects need stable `id`, `name`, `price`; optional `description`, `carrier`, provider metadata. The platform adds `extension_app_id` and `extension_config_id` to every service the function adds, naming the app and the extension that rated it; a service the function received keeps the names it came with.
+
+## Checkout Component
+
+A shipping extension can ship one component for its delivery option: a checkout component (`checkout-components.md`) that Checkout V2 shows inside the option the extension rated, under its name and price, while the shopper has that option chosen. Choosing another option unmounts it. It suits a choice that belongs to the option, such as a delivery time or a pickup point.
+
+- **Binding.** `config.extension` is `{ id }` of the `shipping` extension and `targets` is `[{ id: "checkout.delivery.methods" }]`. One component per extension. Scaffold it with `swell create component <Name> --extension <extension id> --target checkout.delivery.methods -y`. Push refuses the target without the extension: `Target 'checkout.delivery.methods' needs extension: { id } of a shipping extension declared in swell.json`.
+- **Activation.** Enabling the carrier in Settings → Shipping brings the component; the merchant does not place it, and the checkout editor offers it at no place. The editor's preview shows its demo options without app components.
+- **Context.** `context.method` is the chosen option, `{ id, name }`; `context.cart` is the cart; `context.target` is `checkout.delivery.methods`.
+- **The choice.** The component keeps it in the app's own cart fields with `value` and `setValue`: declare them in `models/carts.json` and list them in `public_permissions.input.fields` (`checkout-components.md`, "The app's own fields").
+- **Holding Continue.** `setValidity(message)` holds the delivery step's Continue until the shopper has chosen; the hold ends when the component unmounts. `readonly` is `true` while a payment runs.
+- **Pricing by the choice.** The rate function reads the fields from `{ ...req.data.$record, ...req.data }.$app?.<app>`, `<app>` being the app's `id` in `swell.json`. When the checkout saves the app's own fields and one of the cart's delivery options came from the app, the same write rates the cart again: the function runs with the new value, and the option and the totals show the new price. Continue first saves every unsaved value, so the order carries the price of the final choice.
+- Any shopper can write any value to an input field, so the rate function prices an unknown value as it prices no choice.
+
+The cart field, in `models/carts.json`:
+
+```json
+{
+  "fields": { "slot": { "type": "string", "public": true } },
+  "public_permissions": { "input": { "fields": ["slot"] } }
+}
+```
+
+The component, shown inside the option the `slot-delivery` extension rates:
+
+```tsx
+// components/SlotDelivery.tsx
+import { useEffect } from "preact/hooks";
+import type { CheckoutContext, ComponentProps } from "@swell/apps-sdk/components";
+
+export const config = {
+  description: "Delivery time of the scheduled delivery",
+  extension: { id: "slot-delivery" },
+  targets: [{ id: "checkout.delivery.methods" }],
+  ui: true,
+};
+
+type Fields = { slot?: string };
+
+export default function SlotDelivery({ value, setValue, setValidity, readonly }: ComponentProps<Fields, CheckoutContext>) {
+  // Continue waits until the shopper picks a time
+  useEffect(() => setValidity(value.slot ? null : "Choose a delivery time"), [value.slot, setValidity]);
+
+  return (
+    <swell-radio
+      appearance="segmented"
+      label="Delivery time"
+      value={value.slot ?? ""}
+      disabled={readonly}
+      onchange={(event) => setValue({ ...value, slot: event.target.value })}
+    >
+      <swell-radio-option value="morning">Morning</swell-radio-option>
+      <swell-radio-option value="evening">Evening</swell-radio-option>
+    </swell-radio>
+  );
+}
+```
+
+The rate function prices the option by the saved time:
+
+```typescript
+// functions/slot-delivery-rate.ts
+export const config: SwellConfig = {
+  extension: "slot-delivery",
+  description: "Rate the scheduled delivery by the delivery time the shopper picked",
+  model: { events: ["after:order.shipping"], fields: ["shipment_rating"] },
+};
+
+export default async function (req: SwellRequest) {
+  const cart = { ...req.data.$record, ...req.data };
+  // The component's field: delivery_slots is the app's id in swell.json
+  const slot = cart.$app?.delivery_slots?.slot;
+  const services = (cart.shipment_rating?.services || []).filter((s) => s.id !== "scheduled");
+
+  return {
+    shipment_rating: {
+      services: [...services, { id: "scheduled", name: "Scheduled delivery", price: slot === "evening" ? 13 : 8 }],
+    },
+  };
+}
+```
 
 ## Settings
 
@@ -97,7 +177,7 @@ Provider credentials are ordinary app settings, read with `req.swell.settings()`
 3. *(Optional)* Open the extension's settings dialog, fill in provider credentials, and Save the dialog (writes the per-extension app settings).
 4. Toggle the row on and click **Save changes** at the page level.
 
-Step 4 writes a carrier row at `/settings/shipments/carriers/app_<appId>_<extId>`: `enabled = true` plus hidden `name`, `extension_app_id` (the 24-char app record id) and `extension_config_id` (the extension id). **`enabled` + `extension_app_id` + `extension_config_id` all required** for dispatch. Without these fields, `order.shipping` does not dispatch to the extension.
+Step 4 writes a carrier row at `/settings/shipments/carriers/app_<appId>_<extId>`: `enabled = true` plus hidden `name`, `extension_app_id` (the 24-char app record id) and `extension_config_id` (the extension id). **`enabled` + `extension_app_id` + `extension_config_id` all required** for dispatch. Without these fields, `order.shipping` does not dispatch to the extension. The same step brings the extension's component, if it has one, into the options it rates.
 
 ## Verification & Common Mistakes
 
@@ -107,10 +187,10 @@ Verify in order:
 2. Changing the shipping address or cart contents fires the function.
 3. Returned fields persist on the calculated record (`shipment_rating.services`).
 4. `swell logs --type function --app=.` shows the invocation and provider response.
+5. With a component: in Checkout V2, choosing the extension's option shows the component inside it, and a choice that changes the price shows the new price on the option and in the totals.
 
 Common mistakes:
 
-- Adding `components/*.tsx` for shipping UI — no place renders components for shipping, so the component deploys but never shows.
 - Treating `order.shipping` as an ordinary async model event.
 - Forgetting `config.extension`, or setting it to a value that doesn't equal the manifest extension `id` — the function misses extension-scoped dispatch.
 - Returning a full provider response instead of the narrow merge fields.

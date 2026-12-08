@@ -48,7 +48,7 @@ Each extension entry binds into one native flow:
 | Type | Native flow | Resources |
 |------|-------------|-----------|
 | `payment` | payment method, gateway, intent, charge, refund | `settings/`, `functions/`, optional `components/` |
-| `shipping` | shipment rating | `settings/`, `functions/` |
+| `shipping` | shipment rating | `settings/`, `functions/`, optional `components/` |
 | `tax` | tax calculation | `settings/`, `functions/` |
 
 Extension fields:
@@ -95,7 +95,7 @@ Rule 2 takes `_` and `-` as the same, so an extension id `my_method` finds `my-m
 Before authoring:
 
 - Extension `type` and `id`, and the native flow that will select them.
-- Whether a checkout component is needed (payment only — shipping/tax have no component place yet).
+- Whether a checkout component is needed: a payment method or a delivery option can have one inside it; tax input comes from a placed checkout component.
 - Which settings are credentials/options.
 - How you'll prove activation: `swell inspect extensions app.<slug>.<extId>` → `action_owner`/`action`.
 
