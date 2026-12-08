@@ -59,7 +59,7 @@ Map every source section to one of three things:
 
 For a close copy, the product page is the usual gap: the core `product_details` restyles only through tokens, though its `points` field gives delivery and return promises and its `details` field adds rows. When the source has a distinctive buy box (a large price panel, badges beside the price), write a buy-box section with `ProductForm`, `Price`, `Image` and `Breadcrumbs` and use it in `product.json` in place of `product_details`. `ProductForm` keeps variant choice, quantity, purchase options and add to cart working; add what else the core section showed that this catalog uses, such as attributes, bundle items and the rating.
 
-Keep the `home`, `product` and `collection` templates; add alternates (`page.about.json`) for content pages the source lays out differently.
+Keep the `home`, `product` and `collection` templates; add alternate layouts (`page.about.json`) for content pages the source lays out differently, and set each such page's `theme_template` (`about`) on its record.
 
 ## 6. Features beyond display
 
