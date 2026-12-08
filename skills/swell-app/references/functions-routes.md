@@ -54,7 +54,7 @@ export default {
 
 ## Authentication
 
-`route.public: true` opens the endpoint to callers without a secret key (next section). `public: false` (or omitted) requires the store's secret key in the request. Exception: a call from the function's **own app's component** through `props.fetch` needs neither `public: true` nor a secret key (route functions only, not hooks or cron). Swell verifies the component's token and passes the caller as `req.swellContext` — `{ appId, installationId, storeId, storeUser, surface }`, `null` on calls without one. A route that serves only merchants checks both fields:
+`route.public: true` opens the endpoint to callers without a secret key (next section). `public: false` (or omitted) requires the store's secret key in the request. Exception: a call from the function's **own app's component** through `props.fetch` needs neither `public: true` nor a secret key (route functions only, not hooks or cron). Swell verifies the component's token and passes the caller as `req.swellContext` — `{ appId, installationId, storeId, storeUser, surface }`, `null` on calls without one. A call from a hosted checkout component (`surface: 'checkout'`) also carries `cartId`, the cart the shopper's checkout addresses, and `accountId`, the signed-in shopper (unset for a guest); read that cart with `req.swell` rather than trusting cart data the browser sends. A route that serves only merchants checks both fields:
 
 ```ts
 if (!(req.swellContext?.surface === 'admin' && req.swellContext.storeUser)) {

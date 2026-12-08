@@ -20,7 +20,7 @@ Markup of your own reads the kit's global CSS variables, such as `--swell-color-
 
 ## In a component
 
-Set `ui: true` in the component's `config`. The platform loads the kit into the frame, configured like the host, before the first render, and applies the host's later changes.
+Set `ui: true` in the component's `config`. The platform loads the kit into the frame, configured like the host, before the first render, and applies the host's later changes. A component whose `config` has no `ui` gets `ui: true` from `swell app push` when its built bundle uses a `swell-*` element; an explicit `ui` wins.
 
 ```tsx
 import type { ComponentProps } from "@swell/apps-sdk/components";
@@ -42,10 +42,10 @@ export default function GiftMessage({ value, setValue, readonly }: ComponentProp
 }
 ```
 
-- **The platform supplies the kit's code.** Use the elements by their tags. The build leaves every value import of `@swell/swell-ui` out of the bundle and warns: `"@swell/swell-ui" is left out of the bundle: set config.ui = true in the component and the platform loads the Swell UI kit; import the kit only as types`. So the kit's functions and its React wrappers are unavailable in a component.
+- **The platform supplies the kit's code.** Use the elements by their tags. The build leaves every value import of `@swell/swell-ui` out of the bundle and warns: `"@swell/swell-ui" is left out of the bundle: …; import the kit only as types`. So the kit's functions and its React wrappers are unavailable in a component.
 - `ui` is `true` or `false`; push refuses any other value with `ui must be true or false`.
 - **Types:** `npm install -D @swell/swell-ui`, then add `"@swell/swell-ui/preact"` to `types` in `components/tsconfig.json` (the scaffold writes `types: []`). Event props are lowercase, as these types name them: `oninput`, `onchange`, `ontoggle`, `onremove`. `event.target` is the element.
-- **The look is the host's.** Hosted checkout passes its kit configuration, so a payment component draws the checkout's colors, font and radius. The dashboard passes none, so a field component draws the kit's default look. `props.ui.config` holds what the host passed. The kit follows the host's theme in both, so a component needs no theme CSS and no `configure()` of its own.
+- **The look is the host's.** Hosted checkout passes its kit configuration, so a checkout or payment component draws the checkout's colors, font and radius; a component in the order summary gets the summary's configuration. The dashboard passes none, so a field component draws the kit's default look. `props.ui.config` holds what the host passed. The kit follows the host's theme in both, so a component needs no theme CSS and no `configure()` of its own.
 - Without `ui: true` the frame has no kit and no styles: `components.md`, "Layout, focus and modals".
 
 ## In a frontend

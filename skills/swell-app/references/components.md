@@ -2,7 +2,10 @@
 
 An app component is a Preact UI that renders a **content field** in the admin in place of a built-in input. It runs in a cross-origin iframe on the app installation's origin (`https://<store>--<installation>--app.swell.store`): no access to the admin DOM, storage or session. Swell serves the frame page and its runtime from `/.swell/components/` and `/.swell/sdk/` on that origin (reserved: an app frontend cannot use these paths); the app ships only the component.
 
-A component with `config.extension: { id }` and `targets` is a checkout payment component: the same iframe mechanism, rendered by hosted checkout in the body of a payment method, with its own contract (`context: { cart, method }`, `submit` and `redirect` handlers, `call`) — `references/payment-extensions.md`. Never put `config.extension` on a field component.
+The same iframe mechanism renders components in hosted checkout, each kind with its own contract:
+
+- A component whose `targets` name checkout places (`checkout.*` and narrower) is a **checkout component**: the merchant places it in the checkout editor, and it reads the cart and keeps the app's own fields on it — `references/checkout-components.md`.
+- A component with `config.extension: { id }` and `targets: [{ id: "checkout.payment.methods" }]` is a **payment component**, rendered in the body of its payment method (its props typed `PaymentComponentProps`: a `PaymentContext` with the cart and the method, `submit` and `redirect` handlers, `props.payment`) — `references/payment-extensions.md`. Never put `config.extension` on a field component.
 
 Requires `@swell/cli` 2.9.27, `@swell/apps-sdk` 2.0.0-alpha.6 (types) and `@swell/app-types` 1.2.9 (`req.swellContext`), or later. Earlier SDK releases have no `./components` entry. Payment components need `@swell/cli` 2.9.28 and `@swell/apps-sdk` 2.0.0-alpha.7 (`call`, `targets`). `theme` is typed from `@swell/apps-sdk` 2.0.0-alpha.9. The UI kit (`config.ui`, `ui`) needs `@swell/cli` 2.9.36 and `@swell/apps-sdk` 2.1.0.
 
@@ -24,12 +27,13 @@ Requires `@swell/cli` 2.9.27, `@swell/apps-sdk` 2.0.0-alpha.6 (types) and `@swel
 ## Props
 
 ```ts
-interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>> {
+interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>, TSettings = Record<string, unknown>> {
   readonly value: TValue;
   setValue(value: TValue): void;
   readonly context: TContext;
   readonly params: Readonly<Record<string, unknown>>;
   readonly settings: Readonly<Record<string, unknown>>;
+  readonly config: { readonly settings: Readonly<TSettings> };
   readonly locale: string;
   readonly readonly: boolean;
   readonly theme: 'light' | 'dark';
@@ -37,6 +41,7 @@ interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>> {
   setValidity(error: string | null): void;
   readonly fetch: typeof fetch;
   on(event: string, handler: (data: unknown) => unknown): () => void;
+  /** @deprecated a payment component uses payment of PaymentComponentProps */
   call<T = unknown>(name: string, data?: unknown): Promise<T>;
 }
 ```
@@ -48,6 +53,7 @@ interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>> {
 | `context` | `{ record, field }`; `field` is `{ id, label, required, type }`, `type` being the stored type (`'string'` when `models/` does not declare the field). |
 | `params` | The field's `params`; `{}` when none. |
 | `settings` | The app's public settings. |
+| `config` | `{ settings }`, what the merchant set for one placement. The admin sets none; checkout placements do (`checkout-components.md`, "Placement settings"). |
 | `locale` | The store's locale. |
 | `readonly` | The field is disabled or read-only. A `setValue` sent anyway is ignored. |
 | `theme` | `'light'` or `'dark'`, the dashboard's theme; a new one re-renders. The frame's root carries it as `data-theme` and `color-scheme`. |
@@ -55,7 +61,7 @@ interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>> {
 | `setValidity(msg)` | A message blocks saving and shows under the field when the merchant saves; `null` clears it. |
 | `fetch` | See "Calling the backend". |
 | `on` | The admin sends no events. |
-| `call(name, data)` | The admin offers no actions: it rejects with `Unknown host action "<name>"`. Hosts that mount with `actions` offer theirs, and payment components get `createIntent` and `getIntent` (`payment-extensions.md`). |
+| `call(name, data)` | Deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. The admin offers none: it rejects with `Unknown host action "<name>"`. |
 
 - Prop changes arrive as a **re-render with new props**; there is no change event. `setValue` re-renders with the new value at once and the host does not echo it back. The host sends a value only when it changes elsewhere (form reset, another edit) or to restore the previous one when it refuses yours.
 - `setValue`, `setValidity`, `fetch`, `on` and `call` keep their identity across renders. Values must be structured-cloneable.
@@ -93,7 +99,7 @@ const preview = await props.fetch('/app-api/label-preview'); // the app's fronte
 - Third-party URLs get no token. Calls that need secrets go through an app function.
 - The token lasts 600 s and the host refreshes it; it is scoped to one installation and bound to the signed-in admin.
 - Swell turns the token into a signed context with `surface: 'admin'` and the admin as `storeUser`.
-- **Functions:** a **route** function of the same app accepts the call without `route.public` or a secret key (not hooks or cron, not other apps' functions). The context is `req.swellContext` — `{ appId, installationId, storeId, storeUser, surface }` — already verified by Swell, and `null` on calls without one. GET responses to component calls are not cached.
+- **Functions:** a **route** function of the same app accepts the call without `route.public` or a secret key (not hooks or cron, not other apps' functions). The context is `req.swellContext` — `{ appId, installationId, storeId, storeUser, surface }` — already verified by Swell, and `null` on calls without one. A hosted checkout component's call (`surface: 'checkout'`) adds `cartId`, the cart the shopper's checkout addresses, and `accountId`, the signed-in shopper (unset for a guest). GET responses to component calls are not cached.
 - **Frontend:** `/app-api` handlers get the context from the scaffold's helper; the check is in `references/frontend-dashboard.md`, "Authorize store users".
 - **Check both `surface` and `storeUser`.** Swell signs a context for every request through the app origin, anonymous ones included, and `storeUser` without `surface` is an admin using the frontend with a cookie. `null` is never "allowed":
 

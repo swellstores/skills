@@ -1,0 +1,118 @@
+# Shipping Extensions
+
+Bind an integration app into native order calculation to rate shipments. Read `app-integrations.md` first for manifest, binding model, and merchant activation basics.
+
+## Critical Contracts
+
+Two runtime traps no local check catches. Verify both before claiming a shipping extension is done.
+
+### 1. Merchant Save activates dispatch on the carrier row
+
+Merchant Save writes a carrier row at `/settings/shipments/carriers/app_<appId>_<extId>` with `enabled`, `extension_app_id` and `extension_config_id`. **All three are required for dispatch.** Multiple shipping carriers coexist.
+
+The carrier row id is `app_<appId>_<extId>`, never the bare extension id. `<appId>` is the app's 24-char record id (`app_id` on the install), not the slug; `<extId>` is the manifest extension `id`. Reading `/settings/shipments/carriers/<extId>` returns nothing and is the standard way to wrongly conclude the merchant never activated. Dispatch itself scans every row in `carriers` and gates on the row's fields, not its id — a row written by hand under another id still fires — but merchant Save only ever writes the `app_<appId>_<extId>` id.
+
+`swell app push` does not write any of these. Until the merchant performs the steps in §Merchant Activation, dispatch silently does not fire.
+
+**Verify:** `swell inspect extensions app.<slug>.<extId>` reports `status: "activated"`. If `action_owner === "merchant"`, surface `action` verbatim and stop debugging.
+
+### 2. Hook results merge into the calculation payload — they do not replace it
+
+Declare `model.fields` for every top-level field returned. Return only fields the platform should mutate. When bound, the extension is authoritative for the fields it returns; native calculation can still run for non-extension services and carriers.
+
+## Manifest
+
+This excerpt shows the extension fields. Start with the scoped manifest in `app-integrations.md` and declare permissions for the implementation's Backend operations.
+
+```json
+{
+  "type": "integration",
+  "extensions": [
+    { "id": "fedex-rates", "type": "shipping" }
+  ]
+}
+```
+
+## Hook Function Contract
+
+`order.shipping` is a platform-owned model hook. Use an explicit `before:`/`after:` phase — a bare event defaults to `after`.
+
+- **Event:** `order.shipping`, recommended phase `after` (the default).
+- **`model.fields`:** `["shipment_rating"]`.
+- **`req.data` carries:** shipping address, items, currency/locale, existing `shipment_rating.services`.
+- **Return shape:** `{ shipment_rating: { services: [...] } }`.
+
+**Read the cart from `{ ...req.data.$record, ...req.data }`, never from `req.data` alone.** On an update, `req.data` holds only the fields the write changed. When a shopper enters an address after adding items, `req.data.items` is absent and a handler reading `req.data.items ?? []` rates an empty parcel without any error. `$record` is the stored cart before the write; it is `null` when the cart is created in the same request, and spreading `null` is safe. `req.data` comes second so the fields this write changed win. A nested object that the write changed, such as `shipping`, arrives in `req.data` already merged with the stored one, so the shallow spread does not lose its other keys. The merged object also carries `$record`, `$event` and stored `__locale` keys: read from it, but never send it to a provider or return it.
+
+Phase choice:
+
+- `after:order.shipping` — default; add or replace services after native rating and the order webhook run.
+- `before:order.shipping` — rare; mutate inputs before native rating.
+- Both phases sit behind a shipment-params fingerprint. A save that changes nothing shipping-relevant (address, items, shipment settings) fires neither phase — that is a stale rating, not a broken function. A change of items alone re-rates only when the cart already has a `shipping.service`; without one the rating stays stale until checkout requests rates again with `shipment_rating: null`.
+
+Preserve existing `shipment_rating.services` in `after:` unless intentionally replacing native rating. Keep service `id`s stable — downstream recalculation and display key off them.
+
+Verify `req.data` shape against the contract above by logging it on first invocation via `swell logs --type function --app=.`; remove diagnostic logs before finalizing.
+
+### Example
+
+```typescript
+export const config: SwellConfig = {
+  extension: "fedex-rates",
+  description: "Rate shipment",
+  model: { events: ["after:order.shipping"], fields: ["shipment_rating"] },
+};
+
+export default async function (req: SwellRequest) {
+  // req.data holds only the changed fields; the rest of the cart is in $record
+  const cart = { ...req.data.$record, ...req.data };
+  const quantity = (cart.items || []).reduce((sum, item) => sum + (item.quantity || 0), 0);
+
+  // Keep the native services, replace ours
+  const services = (cart.shipment_rating?.services || []).filter((s) => s.id !== "fedex_ground");
+
+  return {
+    shipment_rating: {
+      services: [
+        ...services,
+        { id: "fedex_ground", name: "FedEx Ground", price: 5 + quantity, carrier: "fedex" },
+      ],
+    },
+  };
+}
+```
+
+Service objects need stable `id`, `name`, `price`; optional `description`, `carrier`, provider metadata.
+
+## Settings
+
+Provider credentials are ordinary app settings, read with `req.swell.settings()`. `app-integrations.md` § Settings covers reading one of several settings groups and which config the Admin renders as the extension's panel.
+
+## Merchant Activation
+
+`swell app push` does not activate the extension. Code-only agents cannot perform these steps; surface them to the user when an extension is freshly deployed.
+
+1. Install the app in the store.
+2. Open Settings → Shipping. The extension appears as a row.
+3. *(Optional)* Open the extension's settings dialog, fill in provider credentials, and Save the dialog (writes the per-extension app settings).
+4. Toggle the row on and click **Save changes** at the page level.
+
+Step 4 writes a carrier row at `/settings/shipments/carriers/app_<appId>_<extId>`: `enabled = true` plus hidden `name`, `extension_app_id` (the 24-char app record id) and `extension_config_id` (the extension id). **`enabled` + `extension_app_id` + `extension_config_id` all required** for dispatch. Without these fields, `order.shipping` does not dispatch to the extension.
+
+## Verification & Common Mistakes
+
+Verify in order:
+
+1. `swell inspect extensions app.<slug>.<extId>` reports `status: "activated"`.
+2. Changing the shipping address or cart contents fires the function.
+3. Returned fields persist on the calculated record (`shipment_rating.services`).
+4. `swell logs --type function --app=.` shows the invocation and provider response.
+
+Common mistakes:
+
+- Adding `components/*.tsx` for shipping UI — no place renders components for shipping, so the component deploys but never shows.
+- Treating `order.shipping` as an ordinary async model event.
+- Forgetting `config.extension`, or setting it to a value that doesn't equal the manifest extension `id` — the function misses extension-scoped dispatch.
+- Returning a full provider response instead of the narrow merge fields.
+- Saving the extension settings dialog but forgetting to toggle `enabled` on the carrier row.
+- Reading `/settings/shipments/carriers/<extId>`, finding nothing, and reporting the extension unactivated — the row id is `app_<appId>_<extId>`.

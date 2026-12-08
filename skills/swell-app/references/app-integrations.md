@@ -1,6 +1,6 @@
 # Integration Apps
 
-Read before authoring or debugging any extension. Then load `payment-extensions.md` (for `payment`) or `shipping-tax-extensions.md` (for `shipping`/`tax`) — not both. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior.
+Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`) or `tax-extensions.md` (for `tax`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior.
 
 ## Binding Model
 
@@ -99,4 +99,4 @@ Before authoring:
 - Which settings are credentials/options.
 - How you'll prove activation: `swell inspect extensions app.<slug>.<extId>` → `action_owner`/`action`.
 
-Then read the type-specific reference: `payment-extensions.md` or `shipping-tax-extensions.md`.
+Then read the type-specific reference: `payment-extensions.md`, `shipping-extensions.md` or `tax-extensions.md`.
