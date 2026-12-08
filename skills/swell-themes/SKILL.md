@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash
 
 # Swell themes
 
-A theme gives a storefront its look and its page layouts, and merchants change it in the storefront app's editor.
+A theme gives a storefront its look and its page templates, and merchants change it in the storefront app's editor.
 
 **A storefront app is an ordinary Swell app** (`"type": "storefront"`) that serves a store's storefront. Wave and Proxima are two that Swell builds, and any developer can build another. Each storefront app decides whether it runs themes, what a theme for it is made of, which editor merchants use, and which storefront extensions it supports. So no rule in this skill holds for every storefront app: the sections, ui-kit, Store text and extension rules here are Wave's, and a theme for another storefront app follows that app's own docs.
 
