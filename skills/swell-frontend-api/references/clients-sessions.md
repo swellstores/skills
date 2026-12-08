@@ -17,6 +17,8 @@ There is no cart id or login state to track: the session is a token that carries
 
 Two more cookies travel the same way: `swell-locale` as `X-Locale` and `swell-currency` as `X-Currency`. The `session`, `locale` and `currency` options, when set, are sent instead of the cookie of the same name.
 
+On a store with ad attribution on, the `swell-visitor` cookie travels too, as `X-Visitor`. A cookie adapter must return it by name: `references/consent.md`.
+
 - **Save the token after every call, reads included.** A token that is not saved takes with it what the call changed: the new cart, the login.
 - **A call without a token starts a new session.** Two calls from a client that cannot read back the token it was given are two sessions: the item the first adds is not in the cart the second reads, and nothing reports it.
 - **Logging out does not cancel earlier tokens.** `account.logout()` answers with a new token that has no account; a copy of the token from before the logout still reads the account and its orders. Keep the token in its cookie only: never in a URL, a log or the page's markup.

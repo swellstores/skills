@@ -8,11 +8,11 @@ They give an agent what the API reference does not: which API fits the job, how 
 
 | Skill | Covers |
 | --- | --- |
-| `swell-app` | Building, deploying and publishing [Swell Apps](https://developers.swell.is/apps/overview) with the `swell` CLI: data models, dashboard views and actions, settings, permissions, functions and workflows, webhooks, notifications, payment, shipping and tax extensions, admin field components, and app frontends, including storefronts, with UI built from the Swell UI kit. |
+| `swell-app` | Building, deploying and publishing [Swell Apps](https://developers.swell.is/apps/overview) with the `swell` CLI: data models, dashboard views and actions, settings, permissions, functions and workflows, app secrets and OAuth connections, webhooks, notifications, payment, shipping and tax extensions, channel apps for marketplaces and product feeds, admin field components, and app frontends, including storefronts, with UI built from the Swell UI kit. |
 | `swell-themes` | Storefront [themes](https://developers.swell.is/storefronts/theme-guide): [Wave](https://developers.swell.is/storefronts/wave-app) themes built on `@swell/wave-theme-core` (sections, blocks, templates, groups, design settings, Store text, menus, checks), Proxima / Liquid themes, client themes and the Theme Store, and rebuilding an existing site's design and catalog on Swell. |
 | `swell-storefront-extensions` | What an app adds to storefronts through [storefront extensions](https://developers.swell.is/storefronts/storefront-extensions): embed blocks, data sources, form actions, app pages and product ratings, the public functions behind them, and the theme side. |
-| `swell-backend-api` | Server-side work with the [Backend API](https://developers.swell.is/backend-api/introduction): queries, writes, batches and transactions, events and webhooks, files, orders, payments, subscriptions, products and inventory, accounts, coupons and promotions. |
-| `swell-frontend-api` | Storefront work with the [Frontend API](https://developers.swell.is/frontend-api/introduction): catalog and content, shopper sessions, cart and checkout, payments, customer accounts and subscriptions. |
+| `swell-backend-api` | Server-side work with the [Backend API](https://developers.swell.is/backend-api/introduction): queries, writes, batches and transactions, events and webhooks, files, orders, payments, subscriptions, order channels and ad attribution, products, inventory and sales channels, accounts, coupons and promotions. |
+| `swell-frontend-api` | Storefront work with the [Frontend API](https://developers.swell.is/frontend-api/introduction): catalog and content, shopper sessions, cart and checkout, payments, customer accounts and subscriptions, and consent for ad attribution. |
 
 The agent loads the skills it needs for the task:
 
