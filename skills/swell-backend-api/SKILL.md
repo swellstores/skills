@@ -1,6 +1,6 @@
 ---
 name: swell-backend-api
-description: "Use this skill for Swell Backend API operations: querying and aggregation, writes, imports, batch requests and transactions, orders, payments, refunds and subscriptions, products and inventory, accounts, coupons, promotions and gift cards, files, events and webhooks, errors and rate limits. Use it whenever a Backend API request is written or debugged, including `swell api get|post|put|delete` CLI commands and their query parameters. Applies inside Swell apps through function and workflow clients or the Apps SDK Backend client, and to independent integrations using swell-node, explicitly configured Apps SDK clients or direct HTTP. Pair with swell-app for app packaging, runtime setup, models, triggers, permissions and deployment; reuse the client that runtime supplies. Shopper-session operations belong to swell-frontend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
+description: "Use this skill for Swell Backend API operations: querying and aggregation, writes, imports, batch requests and transactions, orders, payments, refunds and subscriptions, order channels and ad attribution, products and inventory, sales channels (which products storefronts and marketplaces show), accounts, coupons, promotions and gift cards, files, events and webhooks, errors and rate limits. Use it whenever a Backend API request is written or debugged, including `swell api get|post|put|delete` CLI commands and their query parameters. Applies inside Swell apps through function and workflow clients or the Apps SDK Backend client, and to independent integrations using swell-node, explicitly configured Apps SDK clients or direct HTTP. Pair with swell-app for app packaging, runtime setup, models, triggers, permissions and deployment; reuse the client that runtime supplies. Shopper-session operations belong to swell-frontend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -28,7 +28,7 @@ Outside an app, the client follows from where the code runs:
   const products = await swell.get('/products', { limit: 25, active: true });
   ```
 
-- **Apps SDK `SwellBackendAPI`** for a runtime swell-node does not support, such as an edge runtime: `new SwellBackendAPI({ storeId, secretKey, apiHost: 'https://api.swell.store' })`. Install `@swell/apps-sdk@next`; the `latest` tag is the 1.x theme SDK, a different API.
+- **Apps SDK `SwellBackendAPI`** for a runtime swell-node does not support, such as an edge runtime: `new SwellBackendAPI({ storeId, secretKey, apiHost: 'https://api.swell.store' })`. Install `@swell/apps-sdk` 2.x; 1.x is the theme SDK, a different API.
 - **Direct HTTP** from any other language, with JSON bodies. A query goes in the URL in bracket notation (`?where[active]=true&limit=25`) or as a JSON body on the `GET`.
 - **`swell api get|post|put|delete '<path>'`** for a one-off look or change from a terminal, as the logged-in CLI user. It targets the **test** environment unless `--live` is passed, so a command that looks like it read or changed the live store did neither.
 
@@ -99,7 +99,12 @@ Read `references/orders-payments.md` before scripting orders, shipments, payment
 - **Nothing checks a payment, a shipment or a return against the order.** Amounts and quantities above what the order has are accepted.
 - **`paid` stays true after a refund.** `payment_balance` is what is owed.
 
+- Read [Channel](references/orders-payments.md#channel) before filtering carts, orders or subscriptions by where they came from.
+- Read [Attribution](references/orders-payments.md#attribution) before reporting a purchase to an ad platform. Send only when `attribution.consent.effective.marketing` is `true`.
+
 Read `references/products-inventory.md` before scripting products, variants or inventory: variants are generated from options, and stock is a ledger of adjustments that a product must opt into.
+
+**A plain `GET /products` returns every product, including inactive ones and ones the merchant took out of the Online Store.** A storefront rendered with a secret key reads `{ $sales_channel: { online_store: true } }`, and a marketplace feed reads `{ $sales_channel: { channel: '<slug>' } }`. Never work a channel's catalog out from the stored `sales_channels` field. The same reference has the rules, under "Sales channels".
 
 Read `references/accounts.md` before scripting accounts: deleting an account with history is refused.
 

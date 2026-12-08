@@ -1,6 +1,6 @@
 ---
 name: swell-frontend-api
-description: "Use this skill for Swell Frontend API operations: catalog and content, shopper sessions, carts, checkout, payments, customer accounts, subscriptions, localization and public app data. Applies inside Swell app frontends through the Apps SDK Storefront client and swell-js, and to independent storefronts using explicitly configured clients or direct API requests. Also covers storefront GraphQL and calls to app route functions. Pair with swell-app for app scaffolding, runtime setup, models, hosting and deployment; reuse its supplied clients and session helpers. Privileged store operations belong to swell-backend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
+description: "Use this skill for Swell Frontend API operations: catalog and content, shopper sessions, carts, checkout, payments, customer accounts, subscriptions, localization, public app data and consent for ad attribution (swell.consent.set from a consent banner). Applies inside Swell app frontends through the Apps SDK Storefront client and swell-js, and to independent storefronts using explicitly configured clients or direct API requests. Also covers storefront GraphQL and calls to app route functions. Pair with swell-app for app scaffolding, runtime setup, models, hosting and deployment; reuse its supplied clients and session helpers. Privileged store operations belong to swell-backend-api. Proxima / Liquid theme authoring and other platforms are outside scope."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -65,7 +65,7 @@ The cart, payments and accounts references each say which of these their calls d
 
 **Read `references/catalog.md`** for products, variants and `products.variation()`, stock, categories and facets with `$filters`, content, settings and menus, locales, currencies and price formatting. The rules from it that change a design:
 
-- Only active products are returned, and a `fields` parameter is ignored.
+- Only active products in the Online Store sales channel are returned, and a `fields` parameter is ignored. A page that reads products with a secret key instead gets hidden products too, unless it passes `$sales_channel: { online_store: true }` (`swell-backend-api`).
 - A product's `price` is already what this shopper pays; `orig_price` is present when it was lowered.
 - `products.get()` includes variants and `products.list()` does not; `products.variation()` needs them and throws synchronously without them.
 - `content.list()` returns published records only, while `content.get()` returns drafts too.
@@ -109,3 +109,7 @@ The rules from them that change a design:
 - **An answer with an `error` key rejects**, whatever its status, with that status and message. A `SwellError` thrown in the function answers that way. A failing status without the key rejects as the `connection_error` above, so a response the route builds itself needs `{ error: { message, code } }`.
 
 What the function receives, the shopper's session included, is in the `swell-app` skill's `references/functions-routes.md`, "Calling routes from outside Swell (hosted gateway)".
+
+# VII. Consent for Ad Attribution
+
+For a consent banner, tagged landings or the `swell-visitor` cookie, read [Consent for ad attribution](references/consent.md). The banner calls `swell.consent.set()` in the browser. Apps reporting purchases read the order's consent through the Backend API (`swell-backend-api`).

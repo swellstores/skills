@@ -33,6 +33,8 @@ A change to a record is recorded as an event in `/events`, a collection that is 
 
 An event is a notice that something changed, not the record. Read the record by `data.id` before acting on anything the event does not carry.
 
+Cart and order events never carry the device, click ids or ad cookies of an order's `attribution`, so neither do webhooks and hook payloads: read the order with `expand` (`references/orders-payments.md`, "Attribution").
+
 ### Which types a model has
 
 `created`, `updated` and `deleted` are the default. A model that declares its own list replaces it, so do not assume them: `payments` has `succeeded`, `failed` and `voided`, and no `payment.created`.
