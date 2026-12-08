@@ -71,6 +71,11 @@ const flash = site?.app_flash?.app === 'deals' && site.app_flash.action === 'pri
 
 `AppAction` renders a form posting to the action, with a hidden `_return` holding `returnTo`. Name each input after a declared field's `id`. It shows the form error above the fields; children given as a function get the shopper's `values` and per-field `errors`. `flash` is the page's `site.app_flash` when it names this app and action. Labels and button words are Store text in the theme.
 
+**The App form.** A storefront can also build the form from the declaration alone. Wave's core `app_form` section does, with no theme code for your app: the merchant adds it and picks the form, and Wave's AI agent uses it when a page needs your form. A theme section takes an `app_action` field (`{ "id": "form", "type": "app_action", "label": "Form" }`), whose template value is `{ "app": "<app>", "action": "<action id>" }`; the section gets `AppActionData`: `status`, `app`, `action`, `name` (the app's), `label`, `description`, `requires`, `effects` and `fields` (`id`, `type`, `label`, `required`, `max`, `options`). `status` is `missing_app` when the app isn't installed or no longer declares the action, and the section renders nothing. Needs `@swell/wave-theme-core` 1.1.0 or later, on stores running Wave 1.0.16 or later. Write each action for it:
+
+- A field's label is its id in words (`competitor_price` shows as "Competitor price"), so give fields readable ids and list them in the order shoppers fill them in. Write `label` and `description` for a merchant choosing among the store's forms.
+- The App form sends `hidden` fields empty, and a `required` one makes it show an error. Get what you need in the function, and leave values only a page knows (a `product_id`) to a theme section of its own.
+
 ## What the storefront checks
 
 Before calling the function, the storefront refuses a post that comes from another origin or a frame, isn't a URL-encoded form of at most 64 KB, names an action the app doesn't declare, comes from a guest when the action `requires` an account, or goes over 20 posts a minute from one shopper to one app. It then checks each declared field's type, `max`, `options` and `required`, and drops undeclared fields. A field that fails comes back on the form with the shopper's values and an error, and the function isn't called.
