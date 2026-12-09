@@ -1,6 +1,6 @@
 # Checkout components
 
-A checkout component is an app component that the merchant places in Swell's hosted checkout. It renders at a named place of the page, reads the cart, keeps the app's own fields on the cart and its items, calls the app's backend with a token that names the cart, and can hold a step's button. It is built like every component (`components.md`: files, build limits, layout) and runs in the same cross-origin iframe.
+A checkout component is an app component that the merchant places in Swell's hosted checkout. It renders at a named place of the page, reads the cart, changes it with the swell-js cart methods, keeps the app's own fields on the cart and its items, calls the app's backend with a token that names the cart, and can hold a step's button. It is built like every component (`components.md`: files, build limits, layout) and runs in the same cross-origin iframe.
 
 Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take components bound to it with `extension: { id }`, which come with the extension the merchant enables: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
 
@@ -81,10 +81,11 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | `locale` | The shopper's language, else the store's (`en-US`, `de`). It follows the shopper's pick without a remount. |
 | `setValidity(message)` | Holds a button ("Holding a step"). |
 | `fetch` | Carries the checkout component token ("Calling the app's backend"). |
+| `cart` | The swell-js cart methods of a component the merchant placed, on the checkout steps ("Changing the cart: `props.cart`"). |
 | `on("error", handler)` | The checkout refused a `setValue` write: `handler({ message })`. |
 | `ui` | The checkout's kit configuration; in the order summary, the summary's own. |
 | `params` | `{}`. |
-| `call` | Deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. A placed checkout component gets no action: it rejects with `Unknown host action "<name>"`. |
+| `call` | Deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. Any other name rejects with `Unknown host action "<name>"`. |
 
 A component mounts once and stays while its section can show. A cart change re-renders it with a new `context`, and a step that is not open keeps it loaded, out of sight. Frames load after the checkout has rendered, the ones in view first, and the checkout works while they load.
 
@@ -95,7 +96,7 @@ A component mounts once and stays while its section can show. A cart change re-r
 | Field | What it is |
 | --- | --- |
 | `target` | The place the component stands in, e.g. `checkout.summary.totals.before`. A component placed at several places can adapt to each. |
-| `cart` | The cart's public fields: items, totals and `currency`, coupon, discounts, gift cards, the shipping address with the chosen service, the delivery options offered, the billing address and method, the signed-in account. It has no store settings, no identifiers that address the cart, and no app's fields. |
+| `cart` | The cart's public fields: items, totals and `currency`, coupon, discounts, gift cards with the `id` that `removeGiftcard` takes, the shipping address with the chosen service, the delivery options offered, the billing address and method, the signed-in account. It has no store settings, no identifiers that address the cart, and no app's fields. |
 | `step` | The step the shopper has open: `contact`, `delivery` or `payment`; `confirmation` on the order page. |
 | `item` | In `checkout.summary.items` and `checkout.confirmation.items`: that cart item. |
 | `method` | In `checkout.delivery.methods`: the chosen delivery option, `{ id, name }`. |
@@ -106,7 +107,7 @@ The context comes from the shopper's browser. Show it, but read the cart on the 
 
 ## In the editor's preview
 
-The checkout editor's preview runs every component, placed or brought by a payment method or a carrier, on a demo cart, with `context.preview` set to `true`. The preview has no component token, so `props.fetch` reaches the app's backend with no shopper's cart behind it. Check `context.preview` and show sample data instead, such as a sample pickup point or a sample points balance, without writing anything. `setValue` writes stay in the editor, and `props.payment.createIntent` and `getIntent` reject with "Payments run in the live checkout.".
+The checkout editor's preview runs every component, placed or brought by a payment method or a carrier, on a demo cart, with `context.preview` set to `true`. The preview has no component token, so `props.fetch` reaches the app's backend with no shopper's cart behind it. Check `context.preview` and show sample data instead, such as a sample pickup point or a sample points balance, without writing anything. `setValue` writes stay in the editor, `props.cart` methods resolve with the demo cart as it was, and `props.payment.createIntent` and `getIntent` reject with "Payments run in the live checkout.".
 
 ## The app's own fields: `value` and `setValue`
 
@@ -209,6 +210,65 @@ export default function LoyaltyPoints({ context, fetch }: ComponentProps<unknown
   }, [fetch, context.preview, context.cart.grand_total]);
   if (!points) return null;
   return <swell-text type="strong">You'll earn {points} points with this order</swell-text>;
+}
+```
+
+Once a `props.fetch` request other than `GET` and `HEAD` settles, from any checkout component, a payment method's and a delivery option's included, the checkout reads the cart again, once for requests that settle close together. A change the app's backend made to the cart then shows on the page and in every component's `context.cart`. The checkout also reads the cart again as the shopper opens a step and before Pay.
+
+## Changing the cart: `props.cart`
+
+A component the merchant placed changes the cart through `props.cart`, the swell-js cart methods. Each returns a promise of the new `CheckoutCart`.
+
+| Method | What it does |
+| --- | --- |
+| `addItem(item)` | Adds a line, or adds to the line of the same product, variant and options. |
+| `updateItem(id, item)` | Changes the line `id`, such as its `quantity`. |
+| `removeItem(id)` | Removes the line `id`. |
+| `setItems(items)` | Replaces every line in one write. |
+| `applyCoupon(code)`, `removeCoupon()` | Applies or removes the coupon code. |
+| `applyGiftcard(code)`, `removeGiftcard(id)` | Applies a gift card, or removes the one `id` names in `context.cart.giftcards`. |
+
+- An item takes `product_id`, `variant_id`, `options`, `quantity`, `metadata`, and `id` to name a line. The server sets every price and applies the store's rules: stock, purchase limits, coupon conditions.
+- `props.cart` is there on the checkout steps for a component the merchant placed. A component on the order page, and one that a payment method or a carrier brings, has no `props.cart`; check for it before use.
+- The checkout runs each method in turn with the shopper's own cart changes, after a payment in progress ends. A method resolves once the page and every component's `context.cart` show the new cart.
+- A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. Once the cart became an order, a method rejects with "The order is placed".
+- The cart methods run from the shopper's browser and the shopper can call the same checkout API, so an app's backend checks the cart before it grants anything for what a method added.
+- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props, `CheckoutCartMethods` the methods and `CheckoutCartItemInput` an item.
+
+```tsx
+// components/ProtectionPlan.tsx
+import { useState } from "preact/hooks";
+import type { CheckoutComponentProps } from "@swell/apps-sdk/components";
+
+export const config = {
+  description: "Offers the protection plan in the order summary",
+  targets: [{ id: "checkout.summary.*" }],
+  ui: true,
+  settings: [{ id: "product_id", type: "text", label: "Protection plan product ID" }],
+};
+
+export default function ProtectionPlan({ cart, context, readonly, config }: CheckoutComponentProps<unknown, { product_id?: string }>) {
+  const plan = config.settings.product_id;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!cart || !plan || context.cart.items.some((item) => item.product_id === plan)) return null;
+
+  const add = () => {
+    setBusy(true);
+    setError("");
+    cart
+      .addItem({ product_id: plan, quantity: 1 })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <swell-button variant="secondary" loading={busy} disabled={readonly} onclick={add}>
+        Add protection
+      </swell-button>
+      {error && <swell-status type="danger">{error}</swell-status>}
+    </div>
+  );
 }
 ```
 
