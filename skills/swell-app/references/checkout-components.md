@@ -65,7 +65,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 
 - The merchant arranges components in the dashboard's checkout editor, on the Apps tab: a tree of the checkout's groups and sections, where they add a component at a place its `targets` cover, move it, remove it and fill in its placement settings. Shoppers see the arrangement once the merchant publishes it.
 - The editor lists the components of the store's installed apps, at the installed version. A component can be placed several times: each placement is its own frame with its own settings.
-- A payment method's component comes with the payment method the merchant enables, and a delivery option's components with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant orders them and fills their placement settings; they have no Remove (`payment-extensions.md`, `shipping-extensions.md`).
+- An extension has one component. A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant fills their placement settings; they have no Remove (`payment-extensions.md`, `shipping-extensions.md`).
 - In the editor's preview the component runs on a demo cart ("In the editor's preview"). A component that fails to load shows its name in its place there, and leaves nothing on a shopper's page.
 
 ## Props
