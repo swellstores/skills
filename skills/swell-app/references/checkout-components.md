@@ -213,7 +213,7 @@ export default function LoyaltyPoints({ context, fetch }: ComponentProps<unknown
 }
 ```
 
-Once a `props.fetch` request other than `GET` and `HEAD` settles, from any checkout component, a payment method's and a delivery option's included, the checkout reads the cart again, once for requests that settle close together. A change the app's backend made to the cart then shows on the page and in every component's `context.cart`. The checkout also reads the cart again as the shopper opens a step and before Pay.
+Once a `props.fetch` request to the app's own origin other than `GET` and `HEAD` settles, from any checkout component, a payment method's and a delivery option's included, the checkout reads the cart again, once for requests that settle close together. A change the app's backend made to the cart then shows on the page and in every component's `context.cart`. The checkout also reads the cart again as the shopper opens a step and before Pay.
 
 ## Changing the cart: `props.cart`
 
@@ -225,13 +225,14 @@ A component the merchant placed changes the cart through `props.cart`, the swell
 | `updateItem(id, item)` | Changes the line `id`, such as its `quantity`. |
 | `removeItem(id)` | Removes the line `id`. |
 | `setItems(items)` | Replaces every line in one write. |
-| `applyCoupon(code)`, `removeCoupon()` | Applies or removes the coupon code. |
+| `applyCoupon(code)`, `removeCoupon()` | Applies a code, a gift card's as the gift card and else a coupon's, or removes the coupon. |
 | `applyGiftcard(code)`, `removeGiftcard(id)` | Applies a gift card, or removes the one `id` names in `context.cart.giftcards`. |
 
 - An item takes `product_id`, `variant_id`, `options`, `quantity`, `metadata`, and `id` to name a line. The server sets every price and applies the store's rules: stock, purchase limits, coupon conditions.
-- `props.cart` is there on the checkout steps for a component the merchant placed. A component on the order page, and one that a payment method or a carrier brings, has no `props.cart`; check for it before use.
+- `props.cart` is there on the checkout steps for a component the merchant placed. A component on the order page, and one that a payment method or a carrier brings, has no `props.cart`; check for it before use. A component the steps show mounts again as the order is placed, without it.
 - The checkout runs each method in turn with the shopper's own cart changes, after a payment in progress ends. A method resolves once the page and every component's `context.cart` show the new cart.
-- A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. Once the cart became an order, a method rejects with "The order is placed".
+- A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. A line or gift card the cart no longer has rejects with "Item not found" or "Gift card not found". Once the cart became an order, a method rejects with "The order is placed".
+- A method whose change the server saved but whose new cart could not be read rejects with "The change was saved, but the cart could not be read again"; calling it again would make the change twice.
 - The cart methods run from the shopper's browser and the shopper can call the same checkout API, so an app's backend checks the cart before it grants anything for what a method added.
 - Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props, `CheckoutCartMethods` the methods and `CheckoutCartItemInput` an item.
 
