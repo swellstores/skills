@@ -65,7 +65,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 
 - The merchant arranges components in the dashboard's checkout editor, on the Apps tab: a tree of the checkout's groups and sections, where they add a component at a place its `targets` cover, move it, remove it and fill in its placement settings. Shoppers see the arrangement once the merchant publishes it.
 - The editor lists the components of the store's installed apps, at the installed version. A component can be placed several times: each placement is its own frame with its own settings.
-- An extension has one component at each of its places. A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant fills their placement settings; they have no Remove (`payment-extensions.md`, `shipping-extensions.md`).
+- An extension has one component at each of its places. A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant fills their placement settings; they have no Move and no Remove. A component bound to an extension stands only inside its option, and push refuses its other checkout targets (`payment-extensions.md`, `shipping-extensions.md`).
 - In the editor's preview the component runs on a demo cart ("In the editor's preview"). A component that fails to load shows its name in its place there, and leaves nothing on a shopper's page.
 
 ## Props
@@ -147,6 +147,8 @@ A component declares the settings the merchant fills in for each placement in `c
 | `id` | Required. The key of the value in `props.config.settings`. |
 | `type` | Required. `text`, `boolean` or `number`: the editor shows a text box, a switch or a number box. |
 | `label`, `description`, `placeholder` | Optional: the input's label, the help under it, and the text of an empty text or number box. |
+
+Push refuses any other key, such as `default` or `required`: `Component setting '<id>' sets '<key>'. Component settings take id, type, label, description, placeholder.`
 
 - Every other type, any `ui`, and field groups or rows are refused on push, with an error naming the field: ``Component setting '<id>' is of type '<type>'. Component settings are text, boolean and number fields.``
 - The values reach the component as `props.config.settings`, keyed by field id, and a change in the editor re-renders it without a reload. A field the merchant leaves empty, or a switch left off, is missing. The third type parameter of `ComponentProps` types them.

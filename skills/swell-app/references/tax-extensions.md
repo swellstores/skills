@@ -85,7 +85,7 @@ export default async function (req: SwellRequest) {
 A tax extension has no component place of its own. Shopper input that changes taxes, such as a VAT ID or an exemption certificate number, comes from an ordinary checkout component the merchant places (`checkout-components.md`), which saves it in the app's own fields on the cart.
 
 - The tax function reads those fields from `{ ...req.data.$record, ...req.data }.$app?.<app>`, `<app>` being the app's `id` in `swell.json`.
-- When a write changes the own cart fields of the app bound in `/settings/taxes`, the platform applies taxes again in the same write, so the save's answer carries the new totals. Keep such input on the cart, not on its items.
+- When a write changes the own fields of the app bound in `/settings/taxes` on a cart, an order or a subscription, the platform applies taxes again in the same write, as it does when the address changes, so the save's answer carries the new totals. Keep such input on the cart, not on its items.
 - Any shopper can write any value to an input field: have the provider check an ID or certificate before it exempts the order.
 
 The component and its cart field (`vat_id` in `models/carts.json`, listed in `public_permissions.input.fields`):
