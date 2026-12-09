@@ -76,7 +76,7 @@ Merchants place blocks from the storefront editor, which lists every installed a
 </AppEmbed>
 ```
 
-The children are the fallback shoppers see before the block mounts, without JavaScript, and when the app isn't installed. Either way the storefront renders one element, `<div class="uk-app-embed" data-app-embed="<app>/<block>" data-app-props="<json>">…fallback…</div>`; only the renderer writes `data-app-*` attributes. The editor canvas never runs app scripts or frames, only a labelled placeholder. A placed block whose app is uninstalled keeps showing its fallback until the merchant deletes it.
+The children are the fallback shoppers see before the block mounts, without JavaScript, and when the app isn't installed. Either way the storefront renders one element, `<div class="swell-app-block" data-app-block="<app>/<block>" data-app-props="<json>">…fallback…</div>` (Wave rendered `<div class="uk-app-embed" data-app-embed=…>` before December 2026); only the renderer writes `data-app-*` attributes. The editor canvas never runs app scripts or frames, only a labelled placeholder. A placed block whose app is uninstalled keeps showing its fallback until the merchant deletes it.
 
 ## The block script
 
