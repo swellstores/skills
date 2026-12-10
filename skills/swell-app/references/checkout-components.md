@@ -81,7 +81,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | `locale` | The shopper's language, else the store's (`en-US`, `de`). It follows the shopper's pick without a remount. |
 | `setValidity(message)` | Holds a button ("Holding a step"). |
 | `fetch` | Carries the checkout component token ("Calling the app's backend"). |
-| `cart` | The swell-js cart methods of a component the merchant placed, on the checkout steps ("Changing the cart: `props.cart`"). |
+| `cart` | The swell-js cart methods, on the checkout steps; none on the order page ("Changing the cart: `props.cart`"). |
 | `on("error", handler)` | The checkout refused a `setValue` write: `handler({ message })`. |
 | `ui` | The checkout's kit configuration; in the order summary, the summary's own. |
 | `params` | `{}`. |
@@ -217,7 +217,7 @@ Once a `props.fetch` request to the app's own origin other than `GET` and `HEAD`
 
 ## Changing the cart: `props.cart`
 
-A component the merchant placed changes the cart through `props.cart`, the swell-js cart methods. Each returns a promise of the new `CheckoutCart`.
+Every component on the checkout steps changes the cart through `props.cart`, the swell-js cart methods: a placed one, a carrier's inside its delivery option and a payment method's inside its method. Each returns a promise of the new `CheckoutCart`.
 
 | Method | What it does |
 | --- | --- |
@@ -229,12 +229,13 @@ A component the merchant placed changes the cart through `props.cart`, the swell
 | `applyGiftcard(code)`, `removeGiftcard(id)` | Applies a gift card, or removes the one `id` names in `context.cart.giftcards`. |
 
 - An item takes `product_id`, `variant_id`, `options`, `quantity`, `metadata`, and `id` to name a line. The server sets every price and applies the store's rules: stock, purchase limits, coupon conditions.
-- `props.cart` is there on the checkout steps for a component the merchant placed. A component on the order page, and one that a payment method or a carrier brings, has no `props.cart`; check for it before use. A component the steps show mounts again as the order is placed, without it.
+- A component on the order page has no `props.cart`, as its cart is the placed order; check for it before use. A component the steps show mounts again as the order is placed, without it.
 - The checkout runs each method in turn with the shopper's own cart changes, after a payment in progress ends. A method resolves once the page and every component's `context.cart` show the new cart.
+- A payment method's own component works during Pay, so while its payment runs a method it calls rejects at once with "The cart can't change while the payment runs." Other components' calls wait for the payment to end.
 - A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. A line or gift card the cart no longer has rejects with "Item not found" or "Gift card not found". Once the cart became an order, a method rejects with "The order is placed".
 - A method whose change the server saved but whose new cart could not be read rejects with "The change was saved, but the cart could not be read again"; calling it again would make the change twice.
 - The cart methods run from the shopper's browser and the shopper can call the same checkout API, so an app's backend checks the cart before it grants anything for what a method added.
-- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props, `CheckoutCartMethods` the methods and `CheckoutCartItemInput` an item.
+- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props of a placed component and a carrier's, `PaymentComponentProps` a payment method's, `CheckoutCartMethods` the methods and `CheckoutCartItemInput` an item.
 
 ```tsx
 // components/ProtectionPlan.tsx

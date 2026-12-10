@@ -239,7 +239,7 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 }
 ```
 
-- The component declares its props as `PaymentComponentProps` from `@swell/apps-sdk/components`: the props of `components.md`, with a `PaymentContext` as `context`, and `props.payment`. Its second type parameter types the app's own cart fields: `PaymentComponentProps<never, MyCart>`.
+- The component declares its props as `PaymentComponentProps` from `@swell/apps-sdk/components`: the props of `components.md`, with a `PaymentContext` as `context`, `props.payment` and `props.cart`. Its second type parameter types the app's own cart fields: `PaymentComponentProps<never, MyCart>`.
 - `extension: { id }` must be an object (`{ id: "<extension id>" }`) naming a `payment` extension declared once in `swell.json`; `targets: [{ id: "checkout.payment.methods" }]` opts the component into hosted checkout's payment methods place, and is its only checkout target: push refuses another for a component bound to an extension. One component per extension at this place. Push adds the extension `type` to the stored values (`extension: { id, type }`). Hosted checkout shows the component of the app the merchant bound to the method and whose `extension.id` is the method id, with the placement settings the merchant fills in the checkout editor under Payment methods, "Inside the method" (`config.settings`, `checkout-components.md`). The functions of the extension keep `config.extension` as the plain id string; only the component's `extension` is an object.
 - Push checks a component in two places, and `swell app push` prints the messages of both:
   - The CLI checks the extension and the shape of `targets`:
@@ -264,6 +264,7 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 | `on("redirect", handler)` | The shopper returned to checkout from a provider redirect. `handler({ params })` receives the return URL's query parameters (strings) and returns `{ billing }` |
 | `payment.createIntent(data)` | Invokes the extension's `payment.create_intent` hook (through the Swell vault) and resolves with the hook's `result`; a vault request that takes over 20 seconds rejects with `Request timed out after 20 seconds` |
 | `payment.getIntent(data)` | The same for `payment.get_intent`. The built-in actions are fixed: a host cannot replace them. `payment` keeps its identity across renders. In the checkout editor's preview both reject with "Payments run in the live checkout." and reach no vault |
+| `cart` | In Checkout V2, the swell-js cart methods on the checkout steps ([`checkout-components.md`, "Changing the cart"](checkout-components.md#changing-the-cart-propscart)). While this method's payment runs, a call rejects at once with "The cart can't change while the payment runs." |
 | `setValidity(message)` | A message keeps the order button disabled and shows to the shopper; `null` clears it |
 | `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). In Checkout V2 `fetch` carries the checkout component token, and a route function gets the cart in `req.swellContext` (`checkout-components.md`, "Calling the app's backend"). In the classic checkout and on other pages the calls are anonymous storefront ones: treat them like public routes |
 
@@ -272,7 +273,7 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 - A thrown `Error` in a handler (or a rejected `props.payment` promise) shows its message to the shopper and returns the form to a usable state. Throw shopper-readable messages, for example `Payment cancelled` when the shopper closes the provider modal.
 - `submit` must return `{ billing }`: with none, the shopper sees "The payment method did not respond" and no order is placed. `redirect` is the reverse: a handler that returns no `billing` is ignored, so return nothing for returns that are not the provider's (a URL with only utm parameters).
 - Register handlers in `useEffect(() => on("submit", ...), [on, payment, context])`, whose cleanup removes the previous render's handler, or register once and read the latest props through a ref. Handlers run in the order registered, each after the previous one settles, until one throws: the first error answers the checkout, otherwise the last result other than `undefined` does. A handler registered again, as an effect does on a re-render, moves to the end, so keep steps that depend on each other in one handler. One removed while the event runs is skipped, and one registered meanwhile runs from the next event.
-- The component never writes the cart. Return `{ billing }` and the host saves it; the handler's result is the only way billing gets in.
+- The component sets billing only through its handler's result: return `{ billing }` and the host saves it.
 
 ### Billing Persistence Contract
 
