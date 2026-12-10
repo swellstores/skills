@@ -76,7 +76,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | --- | --- |
 | `context` | A `CheckoutContext`, below. |
 | `value` | The app's own fields on the cart; inside an item (`checkout.summary.items`, `checkout.confirmation.items`) on that item; elsewhere on the order page on the order. `{}` when there are none. |
-| `setValue(fields)` | Updates the fields it is given ("The app's own fields"). |
+| `setValue(value)` | Sets the app's own fields, the whole value with the change ("The app's own fields"). |
 | `config.settings` | The placement's settings ("Placement settings"). |
 | `settings` | The app's public settings. |
 | `readonly` | `true` while a payment runs and on the order page. |
@@ -133,7 +133,7 @@ The app declares its fields on carts in `models/carts.json`. A public field is r
 ```
 
 - Inside an item (`checkout.summary.items`, `checkout.confirmation.items`), `value` and `setValue` work on that item's fields; elsewhere on the cart's. An item takes only the fields declared inside `items`.
-- `setValue(fields)` updates the fields it is given, and the others keep their saved values. The component shows exactly what it passed until the save answers, so pass the whole value with the change: `setValue({ ...value, gift_message })`.
+- `setValue(value)` sets the whole value, so pass it with the change: `setValue({ ...value, gift_message })`. The component shows the new value at once. The checkout saves only the fields that changed, so fields the app's backend writes can stay in the value. To clear a field, set it to an empty value such as `''` or `false`.
 - Every other place of the same app shows the new value at once. The checkout saves the latest value once it has not changed for 500 ms, in one request per app; Continue and Pay first send every unsaved value and wait for the answers.
 - When the server refuses a write, the checkout restores the saved value in every place, sends the writer an `error` event with the server's `message`, and keeps the shopper on the step with "We couldn't save your changes. Please try again." The server accepts the app's input fields only; any other field fails with ``You are not allowed to update `$app.<app>.<field>` ``.
 - One app's fields on one cart, its items included, take at most 4,096 bytes as JSON.
