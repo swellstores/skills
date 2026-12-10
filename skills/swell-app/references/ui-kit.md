@@ -20,7 +20,7 @@ Markup of your own reads the kit's global CSS variables, such as `--swell-color-
 
 ## In a component
 
-Set `ui: true` in the component's `config`. The platform loads the kit into the frame, configured like the host, before the first render, and applies the host's later changes. A component whose `config` has no `ui` gets `ui: true` from `swell app push` when the JSX of the app's own `.jsx` and `.tsx` files it imports uses a `<swell-*>` element. Set `ui: true` yourself for an element created another way, such as a tag name the code picks at run time; an explicit `ui` wins.
+Set `ui: true` in the component's `config`. The platform loads the kit into the frame, configured like the host, before the first render, and applies the host's later changes. A component whose `config` has no `ui` gets `ui: true` from `swell app push` (`@swell/cli` 2.9.53 or later) when the JSX of the app's own `.jsx` and `.tsx` files it imports uses a `<swell-*>` element. Set `ui: true` yourself for an element created another way, such as a tag name the code picks at run time; an explicit `ui` wins.
 
 ```tsx
 import type { ComponentProps } from "@swell/apps-sdk/components";

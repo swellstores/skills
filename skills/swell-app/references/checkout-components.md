@@ -4,7 +4,7 @@ A checkout component is an app component that the merchant places in Swell's hos
 
 Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take components bound to it with `extension: { id }`, which come with the extension the merchant enables: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
 
-Requires `@swell/apps-sdk` 2.2.0 and `@swell/app-types` 1.5.1, or later.
+Requires `@swell/apps-sdk` 2.2.0, `@swell/app-types` 1.5.1 and `@swell/cli` 2.9.53, or later.
 
 ## Declare where it can work
 
