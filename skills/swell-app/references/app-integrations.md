@@ -1,6 +1,6 @@
 # Integration Apps
 
-Read before authoring or debugging any extension. Then load `payment-extensions.md` (for `payment`) or `shipping-tax-extensions.md` (for `shipping`/`tax`) — not both. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior.
+Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`) or `tax-extensions.md` (for `tax`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior.
 
 ## Binding Model
 
@@ -48,7 +48,7 @@ Each extension entry binds into one native flow:
 | Type | Native flow | Resources |
 |------|-------------|-----------|
 | `payment` | payment method, gateway, intent, charge, refund | `settings/`, `functions/`, optional `components/` |
-| `shipping` | shipment rating | `settings/`, `functions/` |
+| `shipping` | shipment rating | `settings/`, `functions/`, optional `components/` |
 | `tax` | tax calculation | `settings/`, `functions/` |
 
 Extension fields:
@@ -95,8 +95,8 @@ Rule 2 takes `_` and `-` as the same, so an extension id `my_method` finds `my-m
 Before authoring:
 
 - Extension `type` and `id`, and the native flow that will select them.
-- Whether a checkout component is needed (payment only — shipping/tax have no component place yet).
+- Whether a checkout component is needed: a payment method or a delivery option can have one inside it; tax input comes from a placed checkout component.
 - Which settings are credentials/options.
 - How you'll prove activation: `swell inspect extensions app.<slug>.<extId>` → `action_owner`/`action`.
 
-Then read the type-specific reference: `payment-extensions.md` or `shipping-tax-extensions.md`.
+Then read the type-specific reference: `payment-extensions.md`, `shipping-extensions.md` or `tax-extensions.md`.

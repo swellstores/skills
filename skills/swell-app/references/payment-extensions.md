@@ -65,7 +65,7 @@ Merchant UI sequence (code-only agents cannot perform this; surface to the user)
 
 1. Install the app in the store (test or live).
 2. Open Settings → Payments. The extension appears as a row under the alt-method or card-gateway list.
-3. Open the extension's settings dialog (or, for a card gateway, select the app from the gateway dropdown for the `card` method) and click **Save**. This writes `methods.<methodId>.gateway = "app_<appId>_<extId>"`, `extension_app_id`, `extension_config_id`, `activated = true`, `enabled = true`, and creates the `/settings/payments/gateways/app_<appId>_<extId>` record — alt methods and card gateways alike. Without the gateway record checkout never instantiates the component (it filters methods on both `extension_app_id` and `gateway`) and `call("createIntent")` fails with `Payment gateway 'app_..._...' is not defined`.
+3. Open the extension's settings dialog (or, for a card gateway, select the app from the gateway dropdown for the `card` method) and click **Save**. This writes `methods.<methodId>.gateway = "app_<appId>_<extId>"`, `extension_app_id`, `extension_config_id`, `activated = true`, `enabled = true`, and creates the `/settings/payments/gateways/app_<appId>_<extId>` record — alt methods and card gateways alike. Without the gateway record checkout never instantiates the component (it filters methods on both `extension_app_id` and `gateway`) and `props.payment.createIntent()` fails with `Payment gateway 'app_..._...' is not defined`.
 4. Confirm the method is enabled and Save the page so it renders in checkout. The alt-method dialog already sets `enabled: true` on Save.
 
 Verify with `swell inspect extensions app.<slug>.<extId>` — it checks `extension_app_id` and `extension_config_id` on the method and on the gateway record, and the method's `gateway = app_<appId>_<extId>`. It reports `app id mismatch` or `id mismatch` when the method, or a card gateway's gateway record, names another app or extension. An alt method whose `gateway` names another gateway, or whose gateway record is missing or names another app or extension, is `gateway missing`. A card gateway without its gateway record, or whose `card` method's `gateway` names another gateway, is `not activated`. `settings unavailable` means the store's payment settings could not be read. When `action_owner === "merchant"`, surface `action` verbatim and stop debugging.
@@ -78,15 +78,15 @@ Each payment event is a synchronous platform hook. The platform merges **every**
 
 | Function | Event | Phase rule | model.fields | req.data carries | Return success | Return failure |
 |----------|-------|-----------|--------------|------------------|----------------|----------------|
-| Intent | `after:payment.create_intent` | `after` only — `before:` rejected at deploy with `EventHookTypeError` | `["result", "error"]` | `account`, `intent` (the payload from `call("createIntent", data)` in the component) | `{ result: { ...browserSafeData } }` | `{ error: "msg" }` |
-| Get Intent | `after:payment.get_intent` | `after` only — `before:` rejected at deploy with `EventHookTypeError` | `["result", "error"]` | `account`, `intent` (the payload from `call("getIntent", data)` in the component) — same shape as `create_intent` | `{ result: { ...browserSafeState } }` | `{ error: "msg" }` |
+| Intent | `after:payment.create_intent` | `after` only — `before:` rejected at deploy with `EventHookTypeError` | `["result", "error"]` | `account`, `intent` (the payload from `props.payment.createIntent(data)` in the component) | `{ result: { ...browserSafeData } }` | `{ error: "msg" }` |
+| Get Intent | `after:payment.get_intent` | `after` only — `before:` rejected at deploy with `EventHookTypeError` | `["result", "error"]` | `account`, `intent` (the payload from `props.payment.getIntent(data)` in the component) — same shape as `create_intent` | `{ result: { ...browserSafeState } }` | `{ error: "msg" }` |
 | Charge | `before:` or `after:payment.charge` | either | `["success", "error", "transaction_id", "captured"]` | `id` (the Swell payment being charged, in both phases), `amount`, `currency`, `captured`, `intent`, `transaction_id`, `<methodId>` (e.g. `req.data["my-method"]`) | `{ success: true, transaction_id }`, with `captured: true` when an authorize call charged | `{ success: false, error: { message } }` |
 | Refund | `before:` or `after:payment.refund` | either | `["success", "error", "transaction_id"]` | `amount`, `currency`, `transaction_id` | `{ success: true, transaction_id }` | `{ success: false, error: { message } }` |
 | Void | `before:` or `after:payment.void_charge` | either | `["error"]` | `id`, `currency`, `transaction_id`, `intent`, `<methodId>`, `$record` (the payment, with `amount`) | `{}` | `{ error: { message } }` |
 
 `payment.void_charge` runs when an authorized, uncaptured payment is voided (`PUT /payments/<id>` with `{ void: true }`): by the merchant, when an order is canceled, or when the order owes nothing to capture. Release the provider authorization there. Swell saves the void only when the handler returns no `error`; a refused void leaves the payment authorized. Without the hook the payment is voided in Swell and the provider authorization expires on its own.
 
-Implement `payment.get_intent` only when the provider needs in-flight intent state refreshed from the platform — typically for redirect-return recovery, where checkout reopens after the shopper bounced through a provider page and the cart's persisted intent state is stale. The component triggers it with `call("getIntent", data)`, which the Swell vault routes to the hook. Skip it for fully inline flows.
+Implement `payment.get_intent` only when the provider needs in-flight intent state refreshed from the platform — typically for redirect-return recovery, where checkout reopens after the shopper bounced through a provider page and the cart's persisted intent state is stale. The component triggers it with `props.payment.getIntent(data)`, which the Swell vault routes to the hook. Skip it for fully inline flows.
 
 Prefer explicit phases. Bare events default to `after` but the default is implicit and leaves future readers guessing. When `extension_app_id` is set, the platform skips its native handler for the method, so the extension function is authoritative regardless of phase.
 
@@ -100,7 +100,7 @@ export const config: SwellConfig = {
   model: { events: ["after:payment.create_intent"], fields: ["result", "error"] },
 };
 export default async function (req: SwellRequest) {
-  // req.data.intent is the payload from call("createIntent", data) in the component
+  // req.data.intent is the payload from props.payment.createIntent(data) in the component
   const session = await provider.createIntent(req.data.intent);
   return { result: { client_secret: session.client_secret } }; // browser-safe only
 }
@@ -201,7 +201,7 @@ Verify: `swell logs --type function --app=.` — two `payment.charge` entries wi
 
 ## Checkout Component
 
-A payment method that needs browser UI (a card form, a provider's modal) ships a **payment component**: a Preact component in the same iframe mechanism as admin field components, with a place of its own in hosted checkout. Read `components.md` for files, build limits, layout and the props they share. Requires `@swell/apps-sdk` 2.0.0-alpha.7 and `@swell/cli` 2.9.28. With `ui: true` in its `config` the component gets the Swell UI kit, whose elements draw the checkout's own colors, font and radius (`ui-kit.md`).
+A payment method that needs browser UI (a card form, a provider's modal) ships a **payment component**: a Preact component in the same iframe mechanism as admin field components, with a place of its own in hosted checkout. Read `components.md` for files, build limits, layout and the props they share. UI the merchant places elsewhere in the checkout, outside the method's body, is a checkout component: `checkout-components.md`. Requires `@swell/apps-sdk` 2.0.0-alpha.7 and `@swell/cli` 2.9.28. With `ui: true` in its `config` the component gets the Swell UI kit, whose elements draw the checkout's own colors, font and radius (`ui-kit.md`).
 
 Scaffold it with the extension of `swell.json` and the place:
 
@@ -211,7 +211,7 @@ The CLI writes the generic component template with `extension: { id }` and `targ
 
 ```tsx
 import { useEffect } from "preact/hooks";
-import type { ComponentProps, PaymentContext, PaymentSubmitResult } from "@swell/apps-sdk/components";
+import type { PaymentComponentProps, PaymentSubmitResult } from "@swell/apps-sdk/components";
 
 export const config = {
   description: "Checkout UI for the my-method extension",
@@ -220,26 +220,27 @@ export const config = {
   ui: true,
 };
 
-export default function MyMethodPay({ context, settings, on, call }: ComponentProps<never, PaymentContext>) {
+export default function MyMethodPay({ context, settings, on, payment }: PaymentComponentProps) {
   // Register in an effect: its cleanup, the function `on` returns, removes the previous render's handler
   useEffect(
     () =>
       on("submit", async (): Promise<PaymentSubmitResult> => {
-        const intent = await call<Record<string, unknown>>("createIntent", {
+        const intent = await payment.createIntent<Record<string, unknown>>({
           amount: context.cart.capture_total,
           currency: context.cart.currency,
         });
         // ...open the provider's checkout with the intent and wait for the payment...
         return { billing: { intent: { stripe: { id: providerIntentId } } } };
       }),
-    [on, call, context],
+    [on, payment, context],
   );
 
   return <swell-text>You will complete the payment in the next step.</swell-text>;
 }
 ```
 
-- `extension: { id }` must be an object (`{ id: "<extension id>" }`) naming a `payment` extension declared once in `swell.json`; `targets: [{ id: "checkout.payment.methods" }]` opts the component into hosted checkout's payment methods place. One component per extension. Push adds the extension `type` to the stored values (`extension: { id, type }`). Hosted checkout shows the component of the app the merchant bound to the method and whose `extension.id` is the method id. The functions of the extension keep `config.extension` as the plain id string; only the component's `extension` is an object.
+- The component declares its props as `PaymentComponentProps` from `@swell/apps-sdk/components`: the props of `components.md`, with a `PaymentContext` as `context`, `props.payment` and `props.cart`. Its second type parameter types the app's own cart fields: `PaymentComponentProps<never, MyCart>`.
+- `extension: { id }` must be an object (`{ id: "<extension id>" }`) naming a `payment` extension declared once in `swell.json`; `targets: [{ id: "checkout.payment.methods" }]` opts the component into hosted checkout's payment methods place, and is its only checkout target: push refuses another for a component bound to an extension. One component per extension at this place. Push adds the extension `type` to the stored values (`extension: { id, type }`). Hosted checkout shows the component of the app the merchant bound to the method and whose `extension.id` is the method id, with the placement settings the merchant fills in the checkout editor under Payment methods, "Inside the method" (`config.settings`, `checkout-components.md`). The functions of the extension keep `config.extension` as the plain id string; only the component's `extension` is an object.
 - Push checks a component in two places, and `swell app push` prints the messages of both:
   - The CLI checks the extension and the shape of `targets`:
     - `extension "<id>" is not declared in swell.json`
@@ -247,8 +248,8 @@ export default function MyMethodPay({ context, settings, on, call }: ComponentPr
     - `extension "<id>" already has the component <Name>`
     - `extension must be an object with an id, like { id: "card" }`
     - `targets must be a list of objects with an id, like [{ id: "<target id>" }]`
-  - The platform owns the list of targets and what each one needs. Today the only target is `checkout.payment.methods`, which needs an object `extension` of a `payment` extension:
-    - `Unknown component target '<id>'. Known targets: checkout.payment.methods`
+  - The platform owns the list of targets and what each one needs. `checkout.payment.methods` needs an object `extension` of a `payment` extension; the other checkout places are in `checkout-components.md`:
+    - `Unknown component target '<id>'.`, followed by the masks and places the platform accepts
     - `Target 'checkout.payment.methods' needs extension: { id } of a payment extension declared in swell.json`
 - The scaffold writes `components/tsconfig.json`, adds `preact` and `@swell/apps-sdk` (types only) and extends the `typecheck` script, as for any component (`components.md`, "Files and names"); run `npm install` after.
 - Components bundle for the browser. Keep provider SDKs that need secrets, Node-only APIs and secret-bearing modules out of component code. Browser-safe helpers in `components/lib/` may be imported from `functions/`; never import the other direction.
@@ -257,20 +258,22 @@ export default function MyMethodPay({ context, settings, on, call }: ComponentPr
 
 | Part | What it is |
 |------|------------|
-| `context` | `{ cart, method }`. `cart` is the shopper's cart as the checkout has it, whole (totals, items, `account`, `billing`, `shipping`, ...); the billing typed on the payment step reaches it only after `submit`, so read the phone or address being submitted from the `submit` data; `method` is `{ id, name, mode }`. It comes from the host page, so never trust it for money: the charge hook is the check (see Billing Persistence Contract). A cart update re-renders the component with new `context`, it does not remount |
+| `context` | `{ target, cart, method, preview }`. `preview` is `true` in the checkout editor's preview and absent elsewhere (`checkout-components.md`, "In the editor's preview"). `target` is `"checkout.payment.methods"` in Checkout V2 and absent in the classic checkout. `cart` is the shopper's cart as the checkout has it, whole (totals, items, `account`, `billing`, `shipping`, ...); the billing typed on the payment step reaches it only after `submit`, so read the phone or address being submitted from the `submit` data; `method` is `{ id, name, mode }`. It comes from the host page, so never trust it for money: the charge hook is the check (see Billing Persistence Contract). A cart update re-renders the component with new `context`, it does not remount |
 | `settings` | The app's public settings (fields marked `"public": true`), keyed by settings config name: `settings/card.json` is `settings.card.key_id` |
 | `on("submit", handler)` | The shopper pressed the order button. `handler({ billing })` receives the billing the checkout has so far and returns `{ billing }` |
 | `on("redirect", handler)` | The shopper returned to checkout from a provider redirect. `handler({ params })` receives the return URL's query parameters (strings) and returns `{ billing }` |
-| `call("createIntent", data)` | Invokes the extension's `payment.create_intent` hook (through the Swell vault) and resolves with the hook's `result`; a vault request that takes over 20 seconds rejects with `Request timed out after 20 seconds` |
-| `call("getIntent", data)` | The same for `payment.get_intent`. The built-in actions are fixed: a host cannot replace them |
+| `payment.createIntent(data)` | Invokes the extension's `payment.create_intent` hook (through the Swell vault) and resolves with the hook's `result`; a vault request that takes over 20 seconds rejects with `Request timed out after 20 seconds` |
+| `payment.getIntent(data)` | The same for `payment.get_intent`. The built-in actions are fixed: a host cannot replace them. `payment` keeps its identity across renders. In the checkout editor's preview both reject with "Payments run in the live checkout." and reach no vault |
+| `cart` | In Checkout V2, the swell-js cart methods on the checkout steps ([`checkout-components.md`, "Changing the cart"](checkout-components.md#changing-the-cart-propscart)). While this method's payment runs, a call rejects at once with "The cart can't change while the payment runs." |
 | `setValidity(message)` | A message keeps the order button disabled and shows to the shopper; `null` clears it |
-| `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). `fetch` calls are anonymous storefront ones (`surface` is `checkout` or `storefront`): treat them like public routes |
+| `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). In Checkout V2 `fetch` carries the checkout component token, and a route function gets the cart in `req.swellContext` (`checkout-components.md`, "Calling the app's backend"). In the classic checkout and on other pages the calls are anonymous storefront ones: treat them like public routes |
 
+- `call` is deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`.
 - `createIntent` takes the account from `context.cart.account_id` and the gateway from the platform: do not pass either. `data` arrives in the hook as `req.data.intent`; send only what the hook needs (`amount`, `currency`).
-- A thrown `Error` in a handler (or a rejected `call`) shows its message to the shopper and returns the form to a usable state. Throw shopper-readable messages, for example `Payment cancelled` when the shopper closes the provider modal.
+- A thrown `Error` in a handler (or a rejected `props.payment` promise) shows its message to the shopper and returns the form to a usable state. Throw shopper-readable messages, for example `Payment cancelled` when the shopper closes the provider modal.
 - `submit` must return `{ billing }`: with none, the shopper sees "The payment method did not respond" and no order is placed. `redirect` is the reverse: a handler that returns no `billing` is ignored, so return nothing for returns that are not the provider's (a URL with only utm parameters).
-- Register handlers in `useEffect(() => on("submit", ...), [on, call, context])`, whose cleanup removes the previous render's handler, or register once and read the latest props through a ref. Handlers run in the order registered, each after the previous one settles, until one throws: the first error answers the checkout, otherwise the last result other than `undefined` does. A handler registered again, as an effect does on a re-render, moves to the end, so keep steps that depend on each other in one handler. One removed while the event runs is skipped, and one registered meanwhile runs from the next event.
-- The component never writes the cart. Return `{ billing }` and the host saves it; the handler's result is the only way billing gets in.
+- Register handlers in `useEffect(() => on("submit", ...), [on, payment, context])`, whose cleanup removes the previous render's handler, or register once and read the latest props through a ref. Handlers run in the order registered, each after the previous one settles, until one throws: the first error answers the checkout, otherwise the last result other than `undefined` does. A handler registered again, as an effect does on a re-render, moves to the end, so keep steps that depend on each other in one handler. One removed while the event runs is skipped, and one registered meanwhile runs from the next event.
+- The component sets billing only through its handler's result: return `{ billing }` and the host saves it.
 
 ### Billing Persistence Contract
 
@@ -299,25 +302,25 @@ A card gateway that saves cards binds and finalizes on the server:
 
 ### Intent Request
 
-`call("createIntent", data)` is not the raw `swell.payment.createIntent` API: pass the browser intent payload directly.
+`props.payment.createIntent(data)` is not the raw `swell.payment.createIntent` API: pass the browser intent payload directly.
 
 ```typescript
-const { client_secret } = await call<{ client_secret: string }>("createIntent", {
+const { client_secret } = await payment.createIntent<{ client_secret: string }>({
   amount: toSubunits(context.cart.capture_total, context.cart.currency),
   currency: context.cart.currency,
 });
 ```
 
-The function receives this under `req.data.intent` and answers with `{ result }`, which the `call` resolves with, or `{ error }`, which makes the `call` reject. Do not include secret keys, non-public settings, raw provider responses, or full cart/account objects.
+The function receives this under `req.data.intent` and answers with `{ result }`, which `createIntent` resolves with, or `{ error }`, which makes it reject. Do not include secret keys, non-public settings, raw provider responses, or full cart/account objects.
 
 ### Lifecycle and Rendering
 
-1. Hosted checkout mounts the place `checkout.payment.methods` into the body of the selected method, and of the components the platform returns it mounts the one of the method's app whose `extension.id` is the method id. A method without a component submits as before. Switching methods unmounts the frame.
+1. Hosted checkout mounts the place `checkout.payment.methods` into the body of the selected method, and of the components the platform returns it mounts the one of the method's app whose `extension.id` is the method id. A method without a component submits as before. Switching methods unmounts the frame. The checkout editor's preview mounts it the same way, on a demo cart and with `context.preview` set to `true`: show the method's UI without taking a payment.
 2. An app method pays through its component only while payment is collected (`capture_total > 0`, or a payment is required); otherwise the method has no component and submits as before. The submit button is disabled while checkout is loading, until the component has started, and while it reports a validity message or an error. A component that fails to start shows its error and keeps that method's submit disabled; the shopper can switch to another method, except while checkout is loading, when the method options of an app method are locked.
 3. The frame is its own document: load a provider's script with a `<script>` element in the component, once per frame, and mount third-party widgets into your own ref.
 4. **A provider modal covers the page by itself.** Provider modals are fixed full-screen elements; when one appears the frame turns into a viewport overlay, whatever the component renders, and goes back when it closes. What the component renders is what the shopper sees in the methods list before the modal opens. If the provider's modal lets the shopper retry after a failed attempt, do not reject `submit` on a failure: keep the last error and settle only on success, or when the shopper closes the modal (reject with the last error, or `Payment cancelled`).
-5. In `submit`, validate and run the provider UI first, then `call("createIntent", data)` if the provider needs a server-created order or session, and return the billing.
-6. If the provider can redirect away from checkout, handle `redirect` too: read `params`, verify the provider's status (`call("getIntent", params)` is the browser trigger for the `payment.get_intent` hook), return `{ billing }`, and throw a shopper-readable error on failure. Redirect handlers must be idempotent: shoppers reload return URLs. Public keys may come from app settings; secret keys stay in functions.
+5. In `submit`, validate and run the provider UI first, then `props.payment.createIntent(data)` if the provider needs a server-created order or session, and return the billing.
+6. If the provider can redirect away from checkout, handle `redirect` too: read `params`, verify the provider's status (`props.payment.getIntent(params)` is the browser trigger for the `payment.get_intent` hook), return `{ billing }`, and throw a shopper-readable error on failure. Redirect handlers must be idempotent: shoppers reload return URLs. Public keys may come from app settings; secret keys stay in functions.
 
 Server-side capture, authorization validation and refunds belong in extension functions, not the component.
 
@@ -341,7 +344,7 @@ Verify in order:
 3. `swell inspect functions --app=.` shows the payment functions with the expected `extension` and events.
 4. `swell inspect extensions app.<slug>.<extId>` reports `status: "activated"`. If the method must be selectable for subscription carts, the deployed `swell.json` entry has `"subscriptions": true`.
 5. The checkout component frame loads: `swell inspect extensions app.<slug>.<extId>` lists the component among the extension's bound components, and in hosted checkout the selected method shows its content and the order button enables.
-6. `call("createIntent", data)` resolves with browser-safe provider data.
+6. `props.payment.createIntent(data)` resolves with browser-safe provider data.
 7. `submit` returns billing with the method's token under `billing.<methodId>` and the provider intent id under `billing.intent.<provider>.id`; the order's billing carries them.
 8. Creating an order with the default order settings invokes `payment.charge` twice (`captured: false` then `captured: true`, same `transaction_id` both times), or once when the handler answered `captured: true`. Every call returns `success: true`, or `{ async: true }` for a charge the extension finishes later, which then records `success` on the payment.
 9. Refunding invokes `payment.refund` and returns `success: true` with a refund `transaction_id`.
