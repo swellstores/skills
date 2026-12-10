@@ -24,7 +24,7 @@ swell create app <id> -t storefront --frontend swell-vinext -y
 
 The scaffold sets `type: "storefront"` and `frontend.hosting: "managed"`. Configure `permissions` for the Backend operations the app actually uses before deployment — see `references/permissions.md`, including the case where no scopes are needed. The scaffold's `all` grants full store access; using only the Storefront client does not remove those Backend credentials.
 
-Run `swell app push` once before the first preview: it installs the app in the test environment, Swell creates a storefront for it, and the push prints the storefront's address with `--preview` after the storefront id. The same storefront answers with and without that suffix. The scaffold's demo page is what goes up; that is fine in the test environment.
+Run `swell app push` once before the first preview: it installs the app in the test environment, Swell creates a storefront for it, and the push prints the storefront's address, `https://<storeId>--<storefrontId>--preview.swell.store`. Open it as printed: without `--preview` the address answers 404 "We'll be back" (below). The scaffold's demo page is what goes up; that is fine in the test environment.
 
 The scaffold's README and demo page are written for every app type. Their `--store-user` advice does not apply here: the flag is refused for storefront apps.
 
@@ -34,7 +34,7 @@ A storefront is a record in the store: it has a name and an address, and it is s
 
 - **Created for you.** Installing a `storefront` app creates its first storefront in that environment. The merchant can add more storefronts on the same app from the Storefronts page of the dashboard.
 - **Per environment.** The storefront that `swell app push` updates lives in the test environment. The live environment gets its own when a version of the app is installed there — see `references/app-publishing.md`.
-- **Its address.** In the test environment a storefront answers at `https://<storeId>--<storefrontId>.swell.store`. In the live environment the store's primary storefront answers at `https://<storeId>.swell.store` and on the merchant's domain, and any other storefront at an address with its own id. Which storefront is primary and which domain it uses are the merchant's settings in the dashboard, not something the app declares.
+- **Its address.** In the test environment a storefront is public at its preview address, `https://<storeId>--<storefrontId>--preview.swell.store`, which `swell app push` prints. Without `--preview` the address answers 404 "We'll be back" to everyone, the store's admins included: Swell hides test storefronts there on purpose, so that 404 says nothing about the app or a store setting. In the live environment the store's primary storefront answers at `https://<storeId>.swell.store` and on the merchant's domain, and any other storefront at `https://<storeId>--<storefrontId>.swell.store`. Which storefront is primary and which domain it uses are the merchant's settings in the dashboard, not something the app declares.
 - **Give people the storefront's address.** The same build also answers at the app address every frontend has, `https://<storeId>--<installedAppId>--app.swell.store`, but that is not the storefront: domains, the primary setting and the storefront's version do not apply there. The dashboard lists the storefront under Storefronts.
 - **It follows the installed version.** A storefront serves the version of the app installed in its environment, unless the merchant selects another version for that storefront in the dashboard.
 - **Link to pages by path.** The same build serves every storefront on the app, in every environment and on any domain. Use relative links, and when an absolute address is needed take it from `request.url` in a route handler (the `Host` header is not passed on); never hardcode a storefront address. `context.storefrontId` says which storefront a request is for.
@@ -96,4 +96,4 @@ Check each of these before calling a storefront page done:
 2. Add a product to the cart: the header count changes without a reload and is the same after one.
 3. Open a customer-only page as a visitor: it sends you to the login page. Log in as a customer: it shows that customer's data. Log out: it sends you to the login page again.
 4. Open a product address that does not exist: the not-found page, not an error page.
-5. `swell app push`, then open the storefront's address and repeat 1–4 against the deployed build.
+5. `swell app push`, then open the address it prints and repeat 1–4 against the deployed build.
