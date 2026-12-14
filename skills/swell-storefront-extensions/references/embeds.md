@@ -61,10 +61,34 @@ Both add the block to `storefront.embeds` in `swell.json` (Swell CLI 2.9.41 or l
 
 No other keys. **The declaration is read whole**: one bad block or prop leaves out all of the app's blocks, and push refuses it, naming each problem.
 
-**Blocks**: `id` (1–40 of `a-z`, `0-9`, `_`), `label` (1–80), `description` (1–300), `icon` (1–40 of `a-z`, `0-9`, `-`), `render` (`script`, the default, or `component`), `component` (component blocks only: a top-level file in `components/`), `pages` and `props`.
+**Blocks**: `id` (1–40 of `a-z`, `0-9`, `_`), `label` (1–80), `description` (1–300), `icon` (1–40 of `a-z`, `0-9`, `-`), `render` (`script`, the default, or `component`), `component` (component blocks only: a top-level file in `components/`), `pages`, `placements`, `position` and `props`.
 
 - **Page types**: `home`, `product`, `category`, `category_list`, `search`, `cart`, `content` (content pages and policies), `blog`, `blog_post`, `account` (account and sign-in), `not_found`. Default: all but `account`. A block in the cart drawer counts as `cart`. On a page type the block doesn't list, the storefront refuses to place it and shows only its fallback.
-- **Props**: at most 20, each `{id, type, label, description?, default?, options?, min?, max?}`, type `text`, `textarea`, `url`, `number`, `boolean` or `select` (1–50 `{value, label}` options). A prop the merchant leaves unset is absent, so the block applies its own default. Saved values are a flat JSON object of at most 4,096 bytes.
+- **Placements**: `"section"` (a section of its own) and `"inline"` (inside a section that accepts app blocks, such as the product section's info column), each once. Default: `["section"]`. An inline block sizes to its content: it takes the width it's given, sets no fixed height and adds no outer margin.
+- **Position**: where the block usually goes, so the merchant can add it there with one click (see "Suggesting a position" below).
+- **Props**: at most 20, each `{id, type, label, description?, default?, options?, min?, max?, collection?}`, type `text`, `textarea`, `url`, `number`, `boolean`, `select` (1–50 `{value, label}` options) or a record picker (below). A prop the merchant leaves unset is absent, so the block applies its own default. Saved values are a flat JSON object of at most 4,096 bytes: strings, numbers, booleans, and arrays of ids for the list pickers.
+
+### Record pickers
+
+A record picker lets the merchant pick store records for the block: "pick a product", "pick these packages".
+
+| Type | Picks | The block gets |
+| --- | --- | --- |
+| `product` | one product | its id |
+| `products` | a list of products | their ids, in the merchant's order |
+| `category` | one category | its id |
+| `categories` | a list of categories | their ids, in order |
+| `record` | one record of one of the app's own collections | its id |
+| `records` | a list of records of one of the app's own collections | their ids, in order |
+
+```json
+{ "id": "featured", "type": "records", "label": "Packages shown", "collection": "packages", "max": 6 }
+```
+
+- `record` and `records` need `collection`: one of the app's own collections as `models/` names it (`packages` means `apps/<app>/packages`). Never a standard collection's name (`products`, `categories`, `accounts`, `orders`…) or another app's: pick products and categories with their own types. The editor shows the picker disabled when the app defines no such model.
+- The list types take an optional `max`, 1 to 50 (default 10): the most records the merchant may pick.
+- Pickers take no `default`.
+- **The block gets ids only.** The storefront never expands a picked record or puts its data in the page: the block reads its own data through the app proxy (or `fetch` in a component block), so a record's fields reach shoppers only as the app decides. A record deleted since it was picked is dropped; a single picker whose record is gone is unset.
 
 ## Placing a block
 
@@ -77,6 +101,27 @@ Merchants place blocks from the storefront editor, which lists every installed a
 ```
 
 The children are the fallback shoppers see before the block mounts, without JavaScript, and when the app isn't installed. Either way the storefront renders one element, `<div class="swell-app-block" data-app-block="<app>/<block>" data-app-props="<json>">…fallback…</div>` (Wave rendered `<div class="uk-app-embed" data-app-embed=…>` before December 2026); only the renderer writes `data-app-*` attributes. The editor canvas never runs app scripts or frames, only a labelled placeholder. A placed block whose app is uninstalled keeps showing its fallback until the merchant deletes it.
+
+### Suggesting a position
+
+**A storefront never places an app's block by itself**: installing an app changes no page. A block can declare where it usually goes with `position`, and the merchant adds it there with one click, then reviews it and publishes. In Wave the editor offers it on a card ("My app can add “Packages” to your Home page", with **Add** and **Not now**), and the app can link to `https://<store>.swell.store/admin/storefronts/<storefront id>/editor?add=<app>:<block>` (the app's slug and the block's `id`), which adds the block to the draft at its position as one undoable change. Suggest a position for any block that has an obvious place; the app's setup screen or docs can show the link.
+
+```json
+{ "id": "size_guide", "label": "Size guide", "pages": ["product"], "placements": ["inline"],
+  "position": { "page": "product", "section": "main", "after": "product_price" } }
+```
+
+| Key | Rule |
+| --- | --- |
+| `page` | Required: one page type from the block's `pages`. |
+| `after`, `before` | Optional, at most one: a section type (`^[a-z][a-z0-9_]{0,39}$`), or `"main"`. The block goes right after or before the first section of that type; without one, or when the page has none, at the end of the page's own sections (never in the header or footer). |
+| `section` | Optional, only for a block whose `placements` include `"inline"`, and required for an inline-only one: the type of the section the block goes inside, or `"main"`. `after` and `before` then name a block type inside that section; without one the block goes last. When that section takes no app blocks, a block that may also be a section goes right after it; an inline-only block isn't added. |
+
+No other keys. **`swell app push` refuses a bad `position`**, naming the problem; a storefront reads it leniently, ignoring a bad one and keeping the block. A position is a hint: when the page lacks the named section, a section-level block goes at the end of the page and an inline block isn't added.
+
+**Name `"main"`, not a theme's section type, on product pages.** Section types differ between themes (one theme's product section is `product_details`, another's `product_overview`), so a type works only in themes that have it. `"main"` is the page's main section, the first of its template's own sections that accepts app blocks; in Wave's themes the product section accepts them, so `"main"` works in every theme on `product`. Use `{ "page": "product", "after": "main" }` for a section-level block below the product, and `{ "page": "product", "section": "main", "after": "product_price" }` for an inline one (name a core block most themes keep, such as `product_price`; when the section lacks it, the block goes last). On other pages name the core section type for the job, which Wave's themes keep (`account_view`, `cart_items`, `cart_summary`), or leave `after`, `before` and `section` out. A block for the account column or the cart summary declares `"placements": ["section", "inline"]` and `{ "page": "account", "section": "account_view" }` or `{ "page": "cart", "section": "cart_summary" }`: it goes inside the section where the theme takes app blocks, else right after it.
+
+**A block that repeats a theme feature declares no position.** Themes already show a product's rating (through `storefront.product_rating`, `data-and-pages.md`), so a rating block with a position would be added twice. Leave the position out and let the merchant place it.
 
 ## The block script
 
@@ -152,6 +197,7 @@ Another storefront app can host embed blocks with the Apps SDK; an app's declara
 
 | Symptom | Cause |
 | --- | --- |
+| Push refuses the block's `position` | A key other than `page`, `after`, `before` and `section`; both `after` and `before`; a `page` not in the block's `pages`; a `section` on a block that can't be inline; or a type name outside `^[a-z][a-z0-9_]{0,39}$` |
 | The app's blocks are missing from the editor's **Add section › Apps** | The declaration broke a rule, so the storefront dropped every block of the app (push and the editor name the rule), or the app isn't installed and active on that store |
 | A placed block shows only its fallback on the site | The app is uninstalled or disabled, the page type isn't in `pages`, or the script failed: check the console |
 | `Refused to connect` or `Refused to load the image` in the console | A third-party origin missing from `connect` or `img` |
