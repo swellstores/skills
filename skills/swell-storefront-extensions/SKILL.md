@@ -24,7 +24,7 @@ Each storefront app decides which extensions it supports; Wave and Proxima are s
 | Input or state the page must not see, such as card details | Embed block, `render: component` | In a frame on the app's origin |
 | Data a theme renders with its own markup on the server: the signed-in customer's points, quotes or registries, or a list for the whole store, which search engines also see | Data source | No |
 | A form whose logic stays in the app, which may add cart lines: price match, quick order, create a registry, join a program | Action | No |
-| Whole pages at addresses the app owns, rendered in every theme: `/courses`, `/trade-in`, `/stores`. Pages with an address parameter (`/courses/<course>`) can't be pushed yet: see `references/data-and-pages.md` | App pages | No |
+| Whole pages at addresses the app owns, rendered in every theme: `/courses`, `/trade-in`, `/stores`, and pages with an address parameter (`/courses/<course>`): see `references/data-and-pages.md` | App pages | No |
 | Stars and recent reviews on product cards and product pages in every theme | Product rating | No |
 
 A theme section reads data with an `app_data` field, posts forms with `AppAction` and places blocks with `AppEmbed`; merchants can also place blocks themselves in Wave's **Add section › Apps**, and Wave's agent can place them. Wave's core App form section (`app_form`) shows an action's fields with no theme code: the merchant picks the form in the editor (`references/actions.md`, "The App form"). Wave's AI agent builds pages with the installed apps' actions and data sources, and never fakes a form or feature no installed app offers. A theme whose pages are built around the app names it in `theme.apps` as a **required app**: see the `swell-themes` skill, `references/wave.md`, "Required apps".
@@ -76,7 +76,7 @@ Read the reference for the extension before writing it:
 | --- | --- |
 | `references/data-and-pages.md` | Data sources (collection and function sources, scopes, placeholders, caching, the `app_data` field), app pages, product ratings |
 | `references/actions.md` | Actions: declaration, `AppAction`, the App form, the storefront's checks, the request, effects, messages and errors |
-| `references/embeds.md` | Embed blocks: script and component blocks, props, the block registry, the app proxy, CSP, `AppEmbed`, limits |
+| `references/embeds.md` | Embed blocks: script and component blocks, props (page props, record pickers), the block registry and its context, the cart, app words (`storefront.text`), editor previews (`sample`), the app proxy, CSP, `AppEmbed`, limits |
 
 ## Test
 
