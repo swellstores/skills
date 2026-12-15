@@ -373,9 +373,9 @@ Wave draws a few things outside a theme's sections: the cart drawer, the line an
 ## Required apps
 
 **Building a theme for a merchant's store** (for example from a Wave storefront's "Build it with your coding agent" prompt): once you know what the store sells, or which site it copies, and before building, propose the apps the theme should use.
-- `swell app search --installed` lists the store's installed apps and what each adds to storefronts (blocks, data, forms, pages); `swell app search <keywords>` searches the Swell App Store for what the store needs: booking for a spa, reviews, loyalty, gift cards, wholesale.
+- `swell app search --installed` (`-e test` for a test storefront) lists the store's installed apps and what each adds to storefronts (blocks, data, forms, pages); `swell app search <keywords>` searches the Swell App Store for what the store needs: booking for a spa, reviews, loyalty, gift cards, wholesale.
 - Propose one list: what each app adds to this theme, whether it's installed, and its price (free, or its plan's price and any trial). Ask only that, plus which one to use when two apps do the same job.
-- Once the merchant agrees, install the free apps with `swell app install <slug>`. Never take on a charge: for a paid app, give the merchant its price (and trial) and the install link the command prints, and wait until it's installed before building around it.
+- Once the merchant agrees, install the free apps with `swell app install <slug>` (add `-e test` when the storefront is in the test environment, as `swell app search` does to see what's installed there). Never take on a charge: for a paid app, give the merchant its price (and trial) and the install link the command prints, and wait until it's installed before building around it.
 - Build around the agreed apps (their blocks with `AppEmbed`, forms with `AppAction`, their data and pages), each with a fallback for when the app isn't there (a link, the store's contact details). An app the merchant declines gets the fallback, and your summary says what's missing.
 - Never build an app's feature into the theme itself; when no app provides it, say so.
 - Your final summary names each app used and what it adds.
