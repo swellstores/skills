@@ -103,6 +103,7 @@ A component mounts once and stays while its section can show. A cart change re-r
 | `item` | In `checkout.summary.items` and `checkout.confirmation.items`: that cart item. |
 | `method` | In `checkout.delivery.methods`: the chosen delivery option, `{ id, name }`; `id` is the service `id` the extension's rate function returned (`shipping-extensions.md`). |
 | `order` | On the order page: the placed order, with its `number`, items, totals and addresses. |
+| `domain` | The hostname of the checkout page, its custom domain when it has one (`components.md`, "Props"). |
 
 The context comes from the shopper's browser. Show it, but read the cart on the server before anything that grants value ("Calling the app's backend").
 

@@ -33,7 +33,7 @@ Requires `@swell/cli` 2.9.27, `@swell/apps-sdk` 2.0.0-alpha.6 (types) and `@swel
 interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>, TSettings = Record<string, unknown>> {
   readonly value: TValue;
   setValue(value: TValue): void;
-  readonly context: TContext;
+  readonly context: TContext & { readonly domain: string };
   readonly params: Readonly<Record<string, unknown>>;
   readonly settings: Readonly<Record<string, unknown>>;
   readonly config: { readonly settings: Readonly<TSettings> };
@@ -66,6 +66,7 @@ interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>, T
 | `on` | The admin sends no events. |
 | `call(name, data)` | Deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. The admin offers none: it rejects with `Unknown host action "<name>"`. |
 
+- Every component's `context` has `domain`: the hostname, with no scheme or port, of the page that shows the component, such as the dashboard's in the admin and, for a checkout on a custom domain, that domain. The frame sets it from the page's origin on every render, so a host's `mount` and `update` leave it out (`ComponentInput.context` is `Omit<TContext, 'domain'>`).
 - Prop changes arrive as a **re-render with new props**; there is no change event. `setValue` re-renders with the new value at once and the host does not echo it back. The host sends a value only when it changes elsewhere (form reset, another edit) or to restore the previous one when it refuses yours.
 - `setValue`, `setValidity`, `fetch`, `on` and `call` keep their identity across renders. Values must be structured-cloneable.
 - `context.record` is the record **with unsaved edits** on a record page, the row in a collection-field row, and the modal's values in an app action modal (no record id there).
@@ -123,15 +124,15 @@ const preview = await props.fetch('/app-api/label-preview'); // the app's fronte
 
 ## Other pages
 
-Any page on a `*.swell.store` address can render an installed app's components with `createComponents({ storeId, publicKey })` from `@swell/apps-sdk/components`, then `mount(target, { app, component, value, params, context })`. The handle has `ready`, `on('change' | 'validity' | 'fetched' | 'error')`, `update`, `emit`, `focus` and `unmount`; `fetched` fires once a `props.fetch` request to the app's own origin other than `GET` and `HEAD` settles, once for requests that settle close together. `actions` in the mount options are host functions: the actions `cart.<method>` reach a component as `props.cart.<method>(...)` once the host offers every cart method, with the method's arguments as a list, and an action without a namespace is reached with the deprecated `call(name, data)`. Frames refuse other parents (custom domains included), there is no shopper token (`props.fetch` calls are anonymous), and a moved mount element reloads the frame.
+Any page, custom domains included, can render an installed app's components with `createComponents({ storeId, publicKey })` from `@swell/apps-sdk/components`, then `mount(target, { app, component, value, params, context })`. The handle has `ready`, `on('change' | 'validity' | 'fetched' | 'error')`, `update`, `emit`, `focus` and `unmount`; `fetched` fires once a `props.fetch` request to the app's own origin other than `GET` and `HEAD` settles, once for requests that settle close together. `actions` in the mount options are host functions: the actions `cart.<method>` reach a component as `props.cart.<method>(...)` once the host offers every cart method, with the method's arguments as a list, and an action without a namespace is reached with the deprecated `call(name, data)`. The frame page lets any page embed it (`frame-ancestors *`); a page with its own Content Security Policy allows the frames' origins, such as `frame-src https://*.swell.store`. There is no shopper token (`props.fetch` calls are anonymous), and a moved mount element reloads the frame.
 
-`mount(el, { target, select, context })` instead of `app` and `component` mounts a host **place** (`@swell/apps-sdk` 2.0.0-alpha.7 or later). The platform returns every component of the store's active apps that declares the target, and the host's `select(component)` picks which to mount: it gets each component's `name`, `app`, `targets` and `extension` (no settings) before any frame is created, and without it all are mounted. Hosted checkout keeps the component of the selected method's app and extension: `select: (c) => c.app === method.extension_app_id && c.extension?.id === method.id`. The handle adds `components` (`{ app, name }[]` of the mounted ones, known after `ready`), has no bound value, and `emit` resolves with an array, one result per component that handled the event. `select` is fixed at mount; a `select` that throws fails `ready`. Payment components also get built-in `createIntent` and `getIntent` actions served by the Swell vault (`vaultUrl` option of `createComponents`, default `https://vault.schema.io`); hosts cannot override them.
+`mount(el, { target, select, context })` instead of `app` and `component` mounts a host **place** (`@swell/apps-sdk` 2.0.0-alpha.7 or later). The platform returns every component of the store's active apps that declares the target, and the host's `select(component)` picks which to mount: it gets each component's `name`, `app`, `targets` and `extension` (no settings) before any frame is created, and without it all are mounted. Hosted checkout keeps the component of the method's app and extension: `select: (c) => c.app === method.extension_app_id && c.extension?.id === (method.extension_config_id || method.id)`. The handle adds `components` (`{ app, name }[]` of the mounted ones, known after `ready`), has no bound value, and `emit` resolves with an array, one result per component that handled the event. `select` is fixed at mount; a `select` that throws fails `ready`. Payment components also get built-in `createIntent` and `getIntent` actions served by the Swell vault (`vaultUrl` option of `createComponents`, default `https://vault.schema.io`); hosts cannot override them.
 
 ## Errors
 
 | Message | Cause |
 |---|---|
 | `Component "<Name>" not found in app "<app>"` | No built component of that name in the installed version: not pushed, failed to compile, or the name differs. |
-| `Component frame did not start` | The frame loaded but did not start within 10 s: the page is not on a `*.swell.store` address, or the app's address did not serve the frame. |
+| `Component frame did not start` | The frame loaded but did not start within 10 s: the page's Content Security Policy blocks the frame, or the app's address did not serve the frame. |
 | `Component field '<label>' needs an app` | The field is not in an app's content file. |
 | 401 or 404 from a function | The call did not use `props.fetch`, or the function has no `route`. |
