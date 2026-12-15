@@ -372,6 +372,14 @@ Wave draws a few things outside a theme's sections: the cart drawer, the line an
 
 ## Required apps
 
+**Building a theme for a merchant's store** (for example from a Wave storefront's "Build it with your coding agent" prompt): once you know what the store sells, or which site it copies, and before building, propose the apps the theme should use.
+- `swell app search --installed` lists the store's installed apps and what each adds to storefronts (blocks, data, forms, pages); `swell app search <keywords>` searches the Swell App Store for what the store needs: booking for a spa, reviews, loyalty, gift cards, wholesale.
+- Propose one list: what each app adds to this theme, whether it's installed, and its price (free, or its plan's price and any trial). Ask only that, plus which one to use when two apps do the same job.
+- Once the merchant agrees, install the free apps with `swell app install <slug>`. Never take on a charge: for a paid app, give the merchant its price (and trial) and the install link the command prints, and wait until it's installed before building around it.
+- Build around the agreed apps (their blocks with `AppEmbed`, forms with `AppAction`, their data and pages), each with a fallback for when the app isn't there (a link, the store's contact details). An app the merchant declines gets the fallback, and your summary says what's missing.
+- Never build an app's feature into the theme itself; when no app provides it, say so.
+- Your final summary names each app used and what it adds.
+
 Features beyond display come from apps. A section uses an app in three ways, all declared by the app (the `swell-storefront-extensions` skill covers the app side):
 
 ```typescript
@@ -411,7 +419,8 @@ Wave runs two more checks when it receives the files: it **renders every section
 
 ## Preview and testing
 
-- The first `swell app push` of a theme creates a storefront in the test environment and prints `https://<store>--<storefront id>--preview.swell.store`. The CLI remembers that storefront for the folder, so push from the same folder each time; later pushes update its draft, which the preview shows. If the store lists two storefronts for your theme after the first push, keep using the one the push printed.
+- The first `swell app push` of a theme creates a storefront in the test environment and prints `https://<store>--<storefront id>--preview.swell.store`. The CLI remembers that storefront for the folder, so push from the same folder each time; later pushes update its draft, which the preview shows.
+- **Building for a storefront the user named** (a Wave storefront's "Build it with your coding agent" prompt names one with no theme yet): push with `swell app push --storefront-id <id>`. The theme goes into that storefront and no other is made; its editor, waiting on "Waiting for <theme>", opens on it once the files arrive. A storefront's theme is set once, so a storefront that already has another theme refuses it: tell the user, don't push elsewhere. Add `-y` when no one can answer prompts.
 - Wave must be installed on the store before the first push. Without it, the push stops with "No compatible storefront apps found for this theme."
 - Open the storefront in the Wave editor to see it as a merchant will.
 - Click through as a shopper: menus, a category, a product, search, add to cart, the cart page. Checkout needs payments and shipping set up in the test environment.

@@ -59,6 +59,7 @@ cd my-theme
 swell theme check                 # "file: message (rule)", then the fix; --json for tools; exit 1 on an error
 swell theme build                 # writes app/ only when there are no errors; never edit app/
 cd app && swell app push          # first push creates a storefront in the test environment and prints its preview address
+                                  # (asked to build for a storefront that has no theme yet: swell app push --storefront-id <id>)
 cd .. && cp app/.swellrc .        # after the first push: keeps the theme's app id for later builds
 ```
 
