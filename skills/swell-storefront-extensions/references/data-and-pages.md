@@ -38,7 +38,7 @@ A data source gives a theme data from the app. The storefront reads it on the se
 | --- | --- |
 | `id` | 1–40 of `a-z`, `0-9`, `_`; unique among the app's sources |
 | `label` | The editor's name for it, 1–80 characters. `description` optional, 1–300 |
-| `scope` | `store` (the same for every shopper), `account` (the signed-in customer's own; a guest gets `signed_out`), `product` (the page's product; product pages only), `category` (the page's category; category pages only), `page` (an app page's params; function sources only; see "Page-scope sources can't be pushed yet" below) |
+| `scope` | `store` (the same for every shopper), `account` (the signed-in customer's own; a guest gets `signed_out`), `product` (the page's product; product pages only), `category` (the page's category; category pages only), `page` (an app page's params; function sources only; Swell CLI 2.9.45+) |
 | `from` | Exactly one of `{collection, where?, fields?, sort?, limit?}` or `{function}` |
 | `cache` | Seconds, 0–3600. Default 60, and 0 for an `account` source read from a collection |
 | `sample` | Required JSON of at most 8 KB in the shape the source returns. The editor canvas renders it and never calls the app. |
@@ -100,6 +100,7 @@ Page types of the app's own, at addresses it owns, rendered in every theme. The 
 | `list` | With params: a `store` source returning the param sets (`[{course, label}]`). Used to pick records in the editor, link pages from menus and list them in the sitemap (up to 500 per page type) |
 | `sample` | Required with params: a value for each param, for the editor's preview. Without it the page is left out |
 | `index` | Default `true`: indexable and in the sitemap. Can't be `true` on an account page |
+| `block` | The id of one of the app's embed blocks that can be a section (Swell CLI 2.9.51+). The page is then the theme's layout around that block, whose body mount gets `page.body: true` (it renders the page's one `h1`) and, as a script block, the primary source's answer as `context.data` (`{status: "ok", value}`, in the page's HTML, the same for every shopper unless the primary has `cache: 0`). A block the app doesn't declare leaves the page out (`embeds.md`) |
 
 - **Addresses.** The storefront refuses a page whose first segment it uses itself (`products`, `cart`, `account`, and in Wave `categories`, `collections`, `pages`, `blogs`, `policies` and the like), one that reads as a language tag (`es`, `pt-br`), two pages of one app that could answer the same address, and another installed app's first segment. Params are checked against their types before anything is called; an address that doesn't fit gets the 404 page. App pages work under a language prefix (`/es/courses/…`).
 - **Page-scope sources** are function sources that get the checked params in `page.params` (`{type: "app", app, id, params}`). A collection source can't use them: prove in the function that the record exists and that the shopper may see it. On an account page the function also gets the shopper's session.
@@ -107,10 +108,8 @@ Page types of the app's own, at addresses it owns, rendered in every theme. The 
 - **Layout.** Wave uses a theme's own template for the page when it has one (named `app.<app>.<page>`; see developers.swell.is "Storefront extensions", Storefront support), else its general app page layout, which shows the answer's `title`, `body`, `image` and `items` (at most 100 `{title, url, text, image}`, `url` a storefront path). Answer in that shape and the page looks right in every theme.
 - **Caching.** A public page is cached like a product page, per address, language and currency, unless one of its sources has a `cache` under 60. Account pages are private, never cached or indexed.
 - An app can declare up to 20 pages. A newly installed app's pages can take up to a minute to appear.
-- `swell app push` doesn't check `pages` or `product_rating`: a broken one is dropped silently. Check the editor's page list after pushing.
-- Embed blocks can't be placed on app pages (an app page isn't one of their page types).
-
-**Page-scope sources can't be pushed yet.** Wave reads `scope: "page"`, but Swell CLI 2.9.44 refuses it at push ("scope must be store, account, product or category"), and so does Swell when it receives the app. A page with params needs a page-scope source to find its record, so **app pages with params (`/courses/:course`) can't be deployed today**. Pages at fixed addresses (`/courses`) answered by `store` sources work. Until the CLI and Swell accept `page`, give a record-per-page feature fixed pages, content pages, or a query parameter read by a `store` source's function. Tell the user this rather than designing around a page that can't ship.
+- `swell app push` checks `pages` and `product_rating` (Swell CLI 2.9.45+) and refuses one that breaks a rule.
+- Embed blocks count an app page as `content` in their `pages`, and get `page: {type: "app", app, page, params}` there.
 
 ## Product ratings — `storefront.product_rating`
 
