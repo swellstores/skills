@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `swell-themes`: Store access, not theme settings, decides who sees the store or its prices. `capabilities.md`'s "Wholesale or members-only prices" row points to Store access and `site.prices_hidden`; `wave.md`'s theme settings no longer teach `shopper_unless` and `prices_hidden`, which Wave still honors in older themes but a new theme must not declare.
+
 ## [0.13.1] - 2026-12-16
 
 ### Added
