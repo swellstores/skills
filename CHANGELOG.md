@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `swell-storefront-extensions`: testing blocks locally, in `references/embeds.md`, "Testing blocks locally", and `SKILL.md`, "Test". `swell app dev --blocks` serves a local page that mounts every block with edge values, in light and dark themes, on each allowed page type and in a cart drawer, and checks the app block rules; `swell app dev --check` runs it headless in Chrome with Lighthouse for CI (exit 0, 1 or 2; `--report <file>` writes JSON). A table names each check, what a failure means and the fix. Needs `@swell/cli` 2.9.58.
+
 ## [0.13.2] - 2026-12-16
 
 ### Changed

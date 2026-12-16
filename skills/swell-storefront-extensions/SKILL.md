@@ -80,6 +80,8 @@ Read the reference for the extension before writing it:
 
 ## Test
 
+For blocks, first run `swell app dev --blocks` (or `swell app dev --check` headless, for CI and agents) and fix every failed check: `references/embeds.md`, "Testing blocks locally", lists the checks and how to read them. Then:
+
 1. `swell app push` the app. It deploys to the store's test environment.
 2. On a storefront in the same environment, open the Wave editor: blocks are listed under **Apps**, and sections that use the data sources render their samples. Push the theme that uses the app after the app.
 3. Open the storefront's preview as a shopper. Submit the forms, sign in as a test customer for anything account-scoped, and open the app pages.
