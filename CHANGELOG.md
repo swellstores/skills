@@ -6,6 +6,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-16
+
 ### Added
 - `swell-themes`: starting new, in `SKILL.md`, "Starting new: ask first". With no site to copy, ask once what the store sells and how it should look, and decide the build yourself. A store with no products (`swell api get '/products?limit=1'`, `--live` for a live storefront) is offered a few sample products in two or three categories, added only if the user agrees, tagged `sample` and without photos unless given; a store with products never gets samples.
 - `swell-themes`: the storefront's environment, in `references/wave.md`, "Required apps". `swell app search` and `swell app install` read live unless given `-e test`: take the environment from the Wave prompt ("in my store's test environment") or `environment_id` in `swell api get '/:storefronts/<id>'`. Search the App Store one need at a time; an app that only shares a word with the search isn't a match.
