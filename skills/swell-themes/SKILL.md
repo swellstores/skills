@@ -1,6 +1,6 @@
 ---
 name: swell-themes
-description: "Use this skill to build, restyle or migrate a Swell storefront theme, and to rebuild an existing website's design on Swell. Covers Wave themes (React sections and blocks on @swell/wave-theme-core and ui-kit; swell theme create, check and build; templates, section groups, design settings and fonts, Store text, menus), Proxima / Liquid themes (swell theme pull, dev and push), theme apps (type theme, theme.storefront.app, required apps in theme.apps), client themes and the Theme Store, and moving a site's look, pages, menus and catalog from another platform such as Shopify. Asks how close a rebuild should be before building it. Pair with swell-storefront-extensions when a theme needs an app's data, forms, widgets or pages, with swell-app for that app, and with swell-backend-api for catalog imports. Excludes storefronts written in code in a storefront app's frontend/ (swell-app) and headless sites on the Frontend API (swell-frontend-api)."
+description: "Use this skill to build, restyle or migrate a Swell storefront theme, and to rebuild an existing website's design on Swell. Covers Wave themes (React sections and blocks on @swell/wave-theme-core and ui-kit; swell theme create, check and build; templates, section groups, design settings and fonts, Store text, menus), Proxima / Liquid themes (swell theme pull, dev and push), theme apps (type theme, theme.storefront.app, required apps in theme.apps), client themes and the Theme Store, and moving a site's look, pages, menus and catalog from another platform such as Shopify. Asks how close a rebuild should be before building it, and, starting new, what the store sells and how it should look, offering sample products to a store with none. Pair with swell-storefront-extensions when a theme needs an app's data, forms, widgets or pages, with swell-app for that app, and with swell-backend-api for catalog imports. Excludes storefronts written in code in a storefront app's frontend/ (swell-app) and headless sites on the Frontend API (swell-frontend-api)."
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -48,6 +48,17 @@ Then say what the chosen route covers and what it doesn't, before starting.
 - Sort each feature of the source site that does more than display: built into Swell (sale prices, subscriptions, customer groups, gift cards), a theme section, a required app that adds it to the storefront (`swell-storefront-extensions`), or an outside service. Tell the user which, and how it would be built.
 
 The step-by-step for a rebuild in code is `references/wave-migration.md`.
+
+## Starting new: ask first
+
+When the user has no site to copy and wants a new look, ask once, in one message, and nothing more about the design:
+
+- **What the store sells**, and its name if you don't know it.
+- **How it should look**: colors, type, mood, and any sites they like.
+
+Then decide the build yourself: the sections, the layout of each page and the starting point. Don't ask about starters, base themes or sections.
+
+**A store with no products yet** (whichever way you start): check the store's catalog in the storefront's environment, `swell api get '/products?limit=1'` (`--live` for a live storefront: `swell api` reads test unless told), and when the count is 0, ask whether to add a few sample products so every page has something to show. Say what you'd add (around six products in two or three categories that fit what the store sells, with prices and short descriptions) and that they're samples to replace or delete. Add them only if the user agrees, with `swell api post /products` (the `swell-backend-api` skill), tagged `sample` (`"tags": ["sample"]`) so they're easy to find and remove later, and without photos unless the user gives you some: Wave shows a placeholder. A store that already has products keeps them: never add samples beside real products.
 
 ## A Wave theme in brief
 
