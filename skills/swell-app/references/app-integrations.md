@@ -1,18 +1,18 @@
 # Integration Apps
 
-Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`) or `tax-extensions.md` (for `tax`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior.
+Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`) or `tax-extensions.md` (for `tax`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior. Files the store's domains serve at `/.well-known/`, which any app can ship, are under ".well-known files" below.
 
 ## Binding Model
 
 `swell app push` deploys code; it does not activate it. Dispatch fires only when (a) a native settings record selects this app via `extension_app_id`/`extension_config_id`, AND (b) the handler's `config.extension` matches the manifest extension `id`. Most "function never runs" reports are merchant-activation gaps, not code bugs.
 
-The extension `id` is the stable join key — `swell.json` extension `id`, function `config.extension` (a string), component `config.extension.id` (an object, see `payment-extensions.md`), and platform `extension_config_id` must all match exactly.
+The extension `id` is the stable join key — `swell.json` extension `id`, function `config.extension` (a string), component `config.extension.id` (an object, see `payment-extensions.md`), and platform `extension_config_id` must all match exactly. A payment extension also has a method id, `method` else `id`, which names its store payment method and its billing details (`payment-extensions.md`, "Manifest").
 
 `swell inspect extensions [--app=.]` returns three structured routing fields. Branch on `action_owner` first:
 
 - `action_owner` — `dev` (resolve `action`), `merchant` (surface `action` verbatim, stop debugging), or `null` (no action when activated).
 - `action` — pre-formatted next-step string. Use as-is; do not paraphrase.
-- `status` — labeled outcome (`activated`, `gateway missing`, `no handler`, `settings unavailable`, etc.). Match the literal string, not a paraphrase. Diagnostic only — let `action_owner`/`action` drive behavior. Use `@swell/cli` 2.9.33 or later: older ones report an alternative method whose `method` differs from its `id` as not activated, and a card gateway as activated while the card method dispatches to another app.
+- `status` — labeled outcome (`activated`, `gateway missing`, `no handler`, `settings unavailable`, etc.). Match the literal string, not a paraphrase. Diagnostic only — let `action_owner`/`action` drive behavior. Use `@swell/cli` 2.9.57 or later: older ones look an alternative method up under its extension `id` instead of its method id, and those before 2.9.33 report a card gateway as activated while the card method dispatches to another app.
 
 Detail mode (`swell inspect extensions app.<slug>.<extId>`) adds a `Next steps:` footer of runnable commands; merchant-UI steps are prefixed `(merchant)`.
 
@@ -41,7 +41,7 @@ Manifest for an extension whose functions read only their own settings, which ne
 }
 ```
 
-Extension config ids use hyphens by convention (`my-method`). Because the id doubles as an object key in billing payloads, a hyphenated id must be quoted in JS — `billing["my-method"]`, not `billing.my-method`.
+Extension config ids use hyphens by convention (`my-method`). Because a payment extension's method id doubles as an object key in billing payloads, a hyphenated id must be quoted in JS — `billing["my-method"]`, not `billing.my-method`.
 
 Each extension entry binds into one native flow:
 
@@ -59,14 +59,9 @@ Extension fields:
 | `type` | yes | all | `payment` \| `shipping` \| `tax` |
 | `name`, `description` | no | all | Admin display; fall back to the app's |
 | `setting` | no | all | Settings-config **name** (not filename) to render. See Settings for the full resolution order |
-| `method` | no | payment | Card discriminator only. The effective value is `method` falling back to `id` (platform formula `if(method, method, id)`): `card` → card-gateway replacement, anything else → alt method. Does NOT rename the method id |
+| `method` | no | payment | The method id, falling back to `id` (platform formula `if(method, method, id)`): `card` makes the app the card gateway, any other id is the app's own method. `payment-extensions.md`, "Manifest" |
 | `method_icon_src`, `gateway_icon_src`, `gateway_logo_src` | no | payment | Images the dashboard shows for the extension; see below |
 | `carrier_icon_src` | no | shipping | The same, for a shipping extension |
-
-Two payment traps in that table:
-
-- **`method` does not rename the method record.** The Admin always writes `methods.<extension.id>` (`methods.card` for card gateways) and reads `method` only to decide card vs. alt. Leave `method` unset unless the value is exactly `"card"`.
-- **A card-gateway extension needs `id: "card"` too.** Checkout matches the component by extension: of the components the platform returns for its place, it mounts the one of the method's app whose `extension.id` is the selected method id, and the selected method id for a card gateway is always `card` — a card-gateway extension whose `id` differs is never matched, so its component can never render.
 
 An extension's `method_icon_src`, `gateway_icon_src` or `carrier_icon_src` names an image in `assets/` by its path from the app root, and the dashboard shows it for that extension in its payment or shipping settings in place of the app icon (`logo_src`, else `assets/icon.*`). `gateway_logo_src` is shown with the card method when the app is its gateway. A tax extension shows the app icon.
 
@@ -89,6 +84,16 @@ A settings config's **name** is the file basename — `settings/my-method.json` 
 2. Otherwise the config whose name equals the manifest's `setting` or, when `setting` is not set, the extension `id`. A `setting` that names no config does not fall back to the `id`.
 
 Rule 2 takes `_` and `-` as the same, so an extension id `my_method` finds `my-method`. When no config matches, the panel shows "Navigate to app settings to configure this extension".
+
+## .well-known files
+
+Any app can serve files at `/.well-known/<path>`, such as a payment provider's Apple Pay domain association file (`payment-extensions.md`, "Wallets: Apple Pay and Google Pay") or `security.txt`. Put them under `.well-known/` in the app root, nested folders included. `swell app push` uploads them with the app's other files, `swell app dev` pushes each change, and they reach other environments and stores with the app's version. Needs `@swell/cli` 2.9.57.
+
+- **Where.** On the store's domains: `<store>.swell.store`, its custom domains and the hosts of each environment, which serve the apps installed in that environment. On the app's address, `<store>--<install-id>--app.swell.store`, which serves that app's files only. Each app serves the files of its installed version, while it is active. `swell app push` installs the app in the test environment, so check its files on the app's address; the store's main domain serves them once the app is installed in Live.
+- **Which file answers.** For each path: Swell's own paths first (the reserved paths below), then the built-in Apple Pay file (`apple-developer-merchantid-domain-association`) while the store's Apple Pay gateway is Stripe or Braintree, then the file of the earliest installed app that has one, else 404. The app's page in the dashboard shows "`.well-known/<path>` is served by <name>" for each of its files that another app's different file, or the built-in Apple Pay file, answers in its place; identical files count as one.
+- **Response.** The content type push gives the file from its name (`text/plain` for `security.txt`, `application/octet-stream` for a name without an extension), with `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox` and `Cache-Control: no-cache`.
+- **Reserved paths.** Push refuses `oauth-authorization-server`, `openid-configuration`, `oauth-protected-resource` and everything under it, `openai-apps-challenge`, and everything under `acme-challenge/`, `pki-validation/` and `cf-custom-hostname-challenge/`, with "`.well-known/<path>` is reserved by Swell: remove it from the app."
+- **Size.** Each file is at most 100 KB (102,400 bytes); push refuses a larger one with "`.well-known/<path>` is over 100 KB."
 
 ## Design Checklist
 

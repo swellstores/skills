@@ -188,9 +188,10 @@ A component that a `storefront.embeds` block names is a storefront component blo
 
 Build a component's UI from the Swell UI kit (`<swell-button>`, `<swell-input>`, …): with `ui: true` in its `config` the platform loads the kit into the frame with the host's look and theme, so a checkout or payment component looks like the checkout around it. Read `references/ui-kit.md` before writing the UI.
 
-### Assets and tests
+### Assets, .well-known and tests
 
-- **`assets/`** is the app's only **public** directory: its files are served from an unauthenticated CDN address, while every other file push uploads is stored private. Put nothing there you would not publish. The app's icon and listing images are taken from its files, by name or by the paths `swell.json` gives — `references/app-publishing.md`, "Listing".
+- **`assets/`** is the app's **public** directory: its files are served from an unauthenticated CDN address. Every other file push uploads is stored private, and only `.well-known/` is also served, on the store's domains. Put nothing in either you would not publish. The app's icon and listing images are taken from its files, by name or by the paths `swell.json` gives — `references/app-publishing.md`, "Listing".
+- **`.well-known/`** holds files the store's domains serve at `/.well-known/<path>`, such as a payment provider's Apple Pay domain association file — `references/app-integrations.md`, ".well-known files".
 - **`test/`** holds the Vitest suite: `test/unit/` and `test/integration/`, plus helpers — `mock-request.ts` mocks the function context, and `swell-client.ts` reaches the store through the CLI's login, with no credentials to configure. Scaffold it with `swell create tests`.
 
 ## Integration apps and extensions
@@ -330,7 +331,7 @@ Load a reference when its block is in play; none of them needs to be read up fro
 | `references/frontend.md` | Anything in `frontend/` — read first |
 | `references/frontend-dashboard.md` | Dashboard pages of an `admin` or `integration` app |
 | `references/frontend-storefront.md` | The site of a `storefront` app |
-| `references/app-integrations.md` | Integration apps and `extensions[]` — read first |
+| `references/app-integrations.md` | Integration apps and `extensions[]` — read first; files in `.well-known/` |
 | `references/components.md` | A component for an admin content field |
 | `references/checkout-components.md` | A component the merchant places in hosted checkout: places and masks, the cart context, the app's own cart fields, the cart methods, placement settings, holding a step |
 | `references/ui-kit.md` | The UI of a component or a frontend: the Swell UI kit (`@swell/swell-ui`) |
