@@ -179,6 +179,7 @@ Loaded at most once per page, on pages that hold one of its script blocks or may
   A component block doesn't get `href`, `text`, `t`, `data` or `sample` yet.
 - Touch only your own elements: render into a shadow root (styles in `adoptedStyleSheets`), no global CSS, no globals but `SwellAppBlocks`, no reading other parts of the page. Every shopper downloads the script: keep it small and load heavy parts (a checkout SDK, a calendar) when the shopper interacts.
 - Theme values reach the block as CSS custom properties (use each with a fallback): `--swell-color-text`, `--swell-color-muted`, `--swell-color-background`, `--swell-color-surface`, `--swell-color-accent`, `--swell-color-on-accent`, `--swell-color-border`, `--swell-font-body`, `--swell-font-heading`, `--swell-radius`, `--swell-space`.
+- **Fonts**: a script block uses the theme's fonts (`--swell-font-body`, `--swell-font-heading`). Wave serves a storefront's fonts from its own origin and its CSP allows no other font host, so a block's own web fonts (Google Fonts included) don't load. A component block, in its own frame, may load fonts from its app's origin.
 - Swell caches frontend files by URL: a changed script needs a new URL, which `"integrity": "auto"` handles.
 - **Performance**: a block must not lower the page's Lighthouse performance score by more than 10 points.
 - Scripts on a page share it: the registry doesn't isolate apps from each other. A block that must be isolated is a component block.
