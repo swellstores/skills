@@ -6,6 +6,12 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-16
+
+### Added
+- `swell-storefront-extensions`: `show_heading`, in `references/embeds.md`. A block that draws its own heading declares a boolean prop `show_heading` (default `true`); when it's `false` the block draws no visible heading and keeps its name as the accessible label, so a theme that places it under a heading of its own doesn't show two. The theme color properties follow the colors where the block sits.
+- `swell-themes`: an app block inside your own section, in `references/wave.md`, "Required apps". Pass `show_heading: false` under your section's own heading. A section or card with colors of its own sets the ui-kit color tokens inline (`--uk-color-bg`, `--uk-color-surface`, `--uk-color-ink`, `--uk-color-heading`, `--uk-color-text-muted`, `--uk-color-line`, `--uk-color-outline`, and the accent pair if the buttons change) and paints with them, so app blocks and ui-kit parts inside match and stay readable.
+
 ## [0.13.0] - 2026-12-16
 
 ### Added
