@@ -13,11 +13,11 @@ Wrap every cart call in `try`/`catch`, and also test the answer of an item call 
 | --- | --- |
 | `permission_error` | A field the call does not accept, named in `param`. Also a `password` for an account that already has one. |
 | `invalid_request` | `submitOrder()` on an incomplete cart, without `param`: `Billing information is incomplete`, then `Please select a shipping service` or `Shipping service <id> is not available for this cart`. |
-| `invalid_coupon_code`, `invalid_giftcard_code` | Any failure of `applyCoupon()` or `applyGiftcard()`, with one fixed message. The reason (expired, used up, conditions not met) is not given. |
+| `invalid_coupon_code`, `invalid_giftcard_code` | Any failure of `applyCoupon()` (`param: 'coupon_code'`) or `applyGiftcard()` (`param: 'code'`), with one fixed message: "Your coupon code was not found or no longer valid", "Your gift card code was not found or no longer valid". The reason (expired, used up, conditions not met) is not given. A code a discount app refuses with an error code of its own carries the app's own message (`swell-app` skill, `references/discount-extensions.md`). |
 | `validation_error` | The rest. `param` is the field: `account.email`, `shipping.country`, `coupon_code`, `billing.method` for a refused payment, `cart` for an item that can no longer be bought. |
 | `not_found_error` | Status 404: an unknown product, cart item or `checkout_id`. |
 
-One rejection carries one error: when several fields fail, only the last is reported. Branch on `code` and `param`; the message is needed only to tell the `invalid_request` cases of `submitOrder()` apart. In a server action an uncaught rejection becomes an error page, so catch there too.
+One rejection carries one error: when several fields fail, only the last is reported. Branch on `code` and `param`; the message is needed only to tell the `invalid_request` cases of `submitOrder()` apart, and to show a discount app's reason for `invalid_coupon_code`. In a server action an uncaught rejection becomes an error page, so catch there too.
 
 ## The cart
 
@@ -27,8 +27,8 @@ One rejection carries one error: when several fields fail, only the last is repo
 - `updateItem(itemId, changes)` and `removeItem(itemId)` take the line's `id` from `cart.items`, not the product id. `setItems(items)` replaces every line; `setItems([])` leaves an empty cart.
 - **A subscription needs `purchase_option: { type: 'subscription', plan_id }`.** Without `plan_id` the first plan is used. Without `purchase_option`, a product sold only by subscription is still added, as a line with no purchase option. A type the product does not sell resolves with `errors['items.purchase_option']`, an unknown plan with `errors['items.purchase_option.plan_id']`.
 - **Stock is not checked when a line is added.** A quantity above the stock is accepted; the refusal comes from `submitOrder()`.
-- **Promotions apply by themselves.** Read them from `cart.promotions.results`, and the amounts from `cart.discounts`.
-- `applyCoupon(code)` sets the cart's one coupon and `removeCoupon()` clears it. The code is tried as a gift card first, with letters uppercased and other characters removed, so one "promo code" field serves both; a gift card entered there lands in `cart.giftcards`.
+- **Promotions apply by themselves.** Read them from `cart.promotions.results`, and the amounts from `cart.discounts`. Discount apps that are on add their entries to `cart.discounts` after promotions and coupons, each labelled by its `name`, with `shipping: true` on one that discounts shipping.
+- `applyCoupon(code)` sets the cart's one coupon and `removeCoupon()` clears it. The code is tried as a gift card first, with letters uppercased and other characters removed, so one "promo code" field serves both; a gift card entered there lands in `cart.giftcards`. A code that is neither a gift card nor a coupon goes to the discount apps that are on, as typed.
 - `applyGiftcard(code)` adds a card, and a cart takes several. `removeGiftcard(id)` takes the entry's `id` from `cart.giftcards`, or its code.
 
 **Metadata.** `metadata` on the cart and on each item is free-form and readable by whoever holds the session. A write merges into it: objects key by key, arrays position by position. Replace an array with `metadata: { tags: { $set: [...] } }`. A `$set` at the top of the body is ignored.
