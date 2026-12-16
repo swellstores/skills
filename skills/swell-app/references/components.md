@@ -66,7 +66,7 @@ interface ComponentProps<TValue = unknown, TContext = Record<string, unknown>, T
 | `on` | The admin sends no events. |
 | `call(name, data)` | Deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`. The admin offers none: it rejects with `Unknown host action "<name>"`. |
 
-- Every component's `context` has `domain`: the hostname, with no scheme or port, of the page that shows the component, such as the dashboard's in the admin and, for a checkout on a custom domain, that domain. The frame sets it from the page's origin on every render, so a host's `mount` and `update` leave it out (`ComponentInput.context` is `Omit<TContext, 'domain'>`).
+- Every component's `context` has `domain`: the hostname, with no scheme or port, of the page that shows the component, such as the dashboard's in the admin and, for a checkout on a custom domain, that domain. The frame sets it from the page's origin on every render, so a host's `mount` and `update` leave it out (`ComponentInput.context` is `Omit<TContext, 'domain'>`). It is typed from `@swell/apps-sdk` 2.2.7 and `@swell/app-types` 1.5.3, and the frame sets it whatever versions the app uses.
 - Prop changes arrive as a **re-render with new props**; there is no change event. `setValue` re-renders with the new value at once and the host does not echo it back. The host sends a value only when it changes elsewhere (form reset, another edit) or to restore the previous one when it refuses yours.
 - `setValue`, `setValidity`, `fetch`, `on` and `call` keep their identity across renders. Values must be structured-cloneable.
 - `context.record` is the record **with unsaved edits** on a record page, the row in a collection-field row, and the modal's values in an app action modal (no record id there).

@@ -12,7 +12,7 @@ The extension `id` is the stable join key — `swell.json` extension `id`, funct
 
 - `action_owner` — `dev` (resolve `action`), `merchant` (surface `action` verbatim, stop debugging), or `null` (no action when activated).
 - `action` — pre-formatted next-step string. Use as-is; do not paraphrase.
-- `status` — labeled outcome (`activated`, `gateway missing`, `no handler`, `settings unavailable`, etc.). Match the literal string, not a paraphrase. Diagnostic only — let `action_owner`/`action` drive behavior. Use `@swell/cli` 2.9.33 or later: older ones report an alternative method whose `method` differs from its `id` as not activated, and a card gateway as activated while the card method dispatches to another app.
+- `status` — labeled outcome (`activated`, `gateway missing`, `no handler`, `settings unavailable`, etc.). Match the literal string, not a paraphrase. Diagnostic only — let `action_owner`/`action` drive behavior. Use `@swell/cli` 2.9.57 or later: older ones look an alternative method up under its extension `id` instead of its method id, and those before 2.9.33 report a card gateway as activated while the card method dispatches to another app.
 
 Detail mode (`swell inspect extensions app.<slug>.<extId>`) adds a `Next steps:` footer of runnable commands; merchant-UI steps are prefixed `(merchant)`.
 
@@ -87,7 +87,7 @@ Rule 2 takes `_` and `-` as the same, so an extension id `my_method` finds `my-m
 
 ## .well-known files
 
-Any app can serve files at `/.well-known/<path>`, such as a payment provider's Apple Pay domain association file (`payment-extensions.md`, "Wallets: Apple Pay and Google Pay") or `security.txt`. Put them under `.well-known/` in the app root, nested folders included. `swell app push` uploads them with the app's other files, `swell app dev` pushes each change, and they reach other environments and stores with the app's version.
+Any app can serve files at `/.well-known/<path>`, such as a payment provider's Apple Pay domain association file (`payment-extensions.md`, "Wallets: Apple Pay and Google Pay") or `security.txt`. Put them under `.well-known/` in the app root, nested folders included. `swell app push` uploads them with the app's other files, `swell app dev` pushes each change, and they reach other environments and stores with the app's version. Needs `@swell/cli` 2.9.57.
 
 - **Where.** On the store's domains: `<store>.swell.store`, its custom domains and the hosts of each environment, which serve the apps installed in that environment. On the app's address, `<store>--<install-id>--app.swell.store`, which serves that app's files only. Each app serves the files of its installed version, while it is active. `swell app push` installs the app in the test environment, so check its files on the app's address; the store's main domain serves them once the app is installed in Live.
 - **Which file answers.** For each path: Swell's own paths first (the reserved paths below), then the built-in Apple Pay file (`apple-developer-merchantid-domain-association`) while the store's Apple Pay gateway is Stripe or Braintree, then the file of the earliest installed app that has one, else 404. The app's page in the dashboard shows "`.well-known/<path>` is served by <name>" for each of its files that another app's different file, or the built-in Apple Pay file, answers in its place; identical files count as one.
