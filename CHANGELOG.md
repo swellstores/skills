@@ -6,6 +6,12 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-16
+
+### Changed
+- `swell-themes`: from the coding-agent end-to-end test of 2026-12-16. "Starting new" counts active products (`where[active]=true`) and, when the store's products don't match what the user sells, says so in one line instead of changing the catalog. `wave.md`: a `style` object's only spread is `...sectionColours(…)`, and a background alone turns `sectionColours`' text and accent black or white (pass `text_colour` and `accent_colour`); the core types list adds the `service_booking` and `video` sections and the `video` block.
+- `swell-themes`: Store access, not theme settings, decides who sees the store or its prices. `capabilities.md`'s "Wholesale or members-only prices" row points to Store access and `site.prices_hidden`; `wave.md`'s theme settings no longer teach `shopper_unless` and `prices_hidden`, which Wave still honors in older themes but a new theme must not declare.
+
 ## [0.13.1] - 2026-12-16
 
 ### Added
