@@ -205,13 +205,13 @@ Verify: `swell logs --type function --app=.` — two `payment.charge` entries wi
 
 ## Checkout Component
 
-A payment method that needs browser UI (a card form, a provider's modal) ships a **payment component**: a Preact component in the same iframe mechanism as admin field components, with a place of its own in hosted checkout. Read `components.md` for files, build limits, layout and the props they share. UI the merchant places elsewhere in the checkout, outside the method's body, is a checkout component: `checkout-components.md`. Requires `@swell/apps-sdk` 2.0.0-alpha.7 and `@swell/cli` 2.9.28. With `ui: true` in its `config` the component gets the Swell UI kit, whose elements draw the checkout's own colors, font and radius (`ui-kit.md`).
+A payment method that needs browser UI (a card form, a provider's modal, a wallet) ships a **payment component**: a Preact component in the same iframe mechanism as admin field components, at one of the method's two places in hosted checkout. `checkout.payment.methods` is the body of the method's option, for a card form or a note, and the checkout's Pay button sends it `submit`. `checkout.payment.button` is the method's own Pay button, for a payment that opens a provider's window, such as a wallet's sheet ("A method's own Pay button"). Read `components.md` for files, build limits, layout and the props they share. UI the merchant places elsewhere in the checkout, outside the method's body, is a checkout component: `checkout-components.md`. Requires `@swell/apps-sdk` 2.0.0-alpha.7 and `@swell/cli` 2.9.28. With `ui: true` in its `config` the component gets the Swell UI kit, whose elements draw the checkout's own colors, font and radius (`ui-kit.md`).
 
 Scaffold it with the extension of `swell.json` and the place:
 
     swell create component <Name> --extension <extension id> --target checkout.payment.methods -y
 
-The CLI writes the generic component template with `extension: { id }` and `targets` added to its `config`. It refuses an extension id that `swell.json` does not declare and an extension that already has a component. The rest of the file is yours; a payment component looks like this:
+`--target checkout.payment.button` scaffolds the method's own Pay button. The CLI writes the generic component template with `extension: { id }` and `targets` added to its `config`. It refuses an extension id that `swell.json` does not declare and a place where the extension already has a component. The rest of the file is yours; a payment component looks like this:
 
 ```tsx
 import { useEffect } from "preact/hooks";
@@ -244,17 +244,19 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 ```
 
 - The component declares its props as `PaymentComponentProps` from `@swell/apps-sdk/components`: the props of `components.md`, with a `PaymentContext` as `context`, `props.payment` and `props.cart`. Its second type parameter types the app's own cart fields: `PaymentComponentProps<never, MyCart>`.
-- `extension: { id }` must be an object (`{ id: "<extension id>" }`) naming a `payment` extension declared once in `swell.json`; `targets: [{ id: "checkout.payment.methods" }]` opts the component into hosted checkout's payment methods place, and is its only checkout target: push refuses another for a component bound to an extension. One component per extension at this place. Push adds the extension `type` to the stored values (`extension: { id, type }`). Hosted checkout shows the component of the app the merchant bound to the method and whose `extension.id` is the method's extension (`extension_config_id`), with the placement settings the merchant fills in the checkout editor under Payment methods, "Inside the method" (`config.settings`, `checkout-components.md`). The functions of the extension keep `config.extension` as the plain id string; only the component's `extension` is an object.
+- `extension: { id }` must be an object (`{ id: "<extension id>" }`) naming a `payment` extension declared once in `swell.json`; `targets` names one of the method's places, `[{ id: "checkout.payment.methods" }]` or `[{ id: "checkout.payment.button" }]`: push refuses any other checkout target for a component bound to an extension. An extension has one bound component in each place, so a method can have a component in its option and another as its own Pay button; a method with both needs `@swell/cli` 2.9.60. Push adds the extension `type` to the stored values (`extension: { id, type }`). Hosted checkout shows the component of the app the merchant bound to the method and whose `extension.id` is the method's extension (`extension_config_id`), with the placement settings the merchant fills in the checkout editor under Payment methods (`config.settings`, `checkout-components.md`): "Inside the method" for one in `checkout.payment.methods`, and for one in `checkout.payment.button` the row that says it shows in place of the Pay button while its payment method is chosen. The functions of the extension keep `config.extension` as the plain id string; only the component's `extension` is an object.
 - Push checks a component in two places, and `swell app push` prints the messages of both:
   - The CLI checks the extension and the shape of `targets`:
     - `extension "<id>" is not declared in swell.json`
     - `extension "<id>" is declared more than once in swell.json`
-    - `extension "<id>" already has the component <Name>`
+    - `extension "<id>" already has the component <Name> at <target id>`
     - `extension must be an object with an id, like { id: "card" }`
     - `targets must be a list of objects with an id, like [{ id: "<target id>" }]`
-  - The platform owns the list of targets and what each one needs. `checkout.payment.methods` needs an object `extension` of a `payment` extension; the other checkout places are in `checkout-components.md`:
+  - The platform owns the list of targets and what each one needs. `checkout.payment.methods` and `checkout.payment.button` need an object `extension` of a `payment` extension; the other checkout places are in `checkout-components.md`:
     - `Unknown component target '<id>'.`, followed by the masks and places the platform accepts
-    - `Target 'checkout.payment.methods' needs extension: { id } of a payment extension declared in swell.json`
+    - `Target 'checkout.payment.methods' needs extension: { id } of a payment extension declared in swell.json`, and the same for `checkout.payment.button`
+    - `Component '<Name>' is bound to extension '<id>'; it stands only at 'checkout.payment.methods' or 'checkout.payment.button'. A component without extension stands at the other places.`
+    - `Extension '<id>' already has component '<Name>' at this place; an extension has one checkout component at each place. To rename '<Name>', push the app or its components folder, which removes it; a push of one component file keeps it.`
 - The scaffold writes `components/tsconfig.json`, adds `preact` and `@swell/apps-sdk` (types only) and extends the `typecheck` script, as for any component (`components.md`, "Files and names"); run `npm install` after.
 - Components bundle for the browser. Keep provider SDKs that need secrets, Node-only APIs and secret-bearing modules out of component code. Browser-safe helpers in `components/lib/` may be imported from `functions/`; never import the other direction.
 
@@ -262,14 +264,14 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 
 | Part | What it is |
 |------|------------|
-| `context` | `{ target, cart, method, domain }`. `target` is `"checkout.payment.methods"` in Checkout V2 and absent in the classic checkout. `cart` is the shopper's cart as the checkout has it, whole (totals, items, `account`, `billing`, `shipping`, ...); the billing typed on the payment step reaches it only after `submit`, so read the phone or address being submitted from the `submit` data; `method` is `{ id, name, mode }`, `id` being the method id; `domain` is the hostname of the checkout page, a custom domain included (`components.md`, "Props"). It comes from the host page, so never trust it for money: the charge hook is the check (see Billing Persistence Contract). A cart update re-renders the component with new `context`, it does not remount |
+| `context` | `{ target, cart, method, domain }`, and `label` in `checkout.payment.button`. `target` is the component's place, `"checkout.payment.methods"` or `"checkout.payment.button"`, in Checkout V2 and absent in the classic checkout. `label` is the text of the checkout's Pay button, such as `Pay $25.00`, in the shopper's language. `cart` is the shopper's cart as the checkout has it, whole (totals, items, `account`, `billing`, `shipping`, ...); the billing typed on the payment step reaches it only after `submit`, so read the phone or address being submitted from the `submit` data; `method` is `{ id, name, mode }`, `id` being the method id; `domain` is the hostname of the checkout page, a custom domain included (`components.md`, "Props"). It comes from the host page, so never trust it for money: the charge hook is the check (see Billing Persistence Contract). A cart update re-renders the component with new `context`, it does not remount |
 | `settings` | The app's public settings (fields marked `"public": true`), keyed by settings config name: `settings/card.json` is `settings.card.key_id` |
-| `on("submit", handler)` | The shopper pressed the order button. `handler({ billing })` receives the billing the checkout has so far and returns `{ billing }` |
-| `on("redirect", handler)` | The shopper returned to checkout from a provider redirect. `handler({ params })` receives the return URL's query parameters (strings) and returns `{ billing }` |
+| `on("submit", handler)` | In `checkout.payment.methods`: the shopper pressed the checkout's Pay button. `handler({ billing })` receives the billing the checkout has so far and returns `{ billing }` |
+| `on("redirect", handler)` | The shopper returned to checkout from a provider redirect. `handler({ params })` receives the return URL's query parameters (strings) and returns `{ billing }`. It goes to the method's component in `checkout.payment.button` when the method has one, else to its component in `checkout.payment.methods` |
 | `payment.createIntent(data)` | Invokes the extension's `payment.create_intent` hook (through the Swell vault) and resolves with the hook's `result`; a vault request that takes over 20 seconds rejects with `Request timed out after 20 seconds` |
 | `payment.getIntent(data)` | The same for `payment.get_intent`. The built-in actions are fixed: a host cannot replace them. `payment` keeps its identity across renders. In the checkout editor's preview both run as on the live checkout, for the merchant's test cart |
-| `cart` | In Checkout V2, the swell-js cart methods on the checkout steps ([`checkout-components.md`, "Changing the cart"](checkout-components.md#changing-the-cart-propscart)). While this method's payment runs, a call rejects at once with "The cart can't change while the payment runs." |
-| `setValidity(message)` | A message keeps the order button disabled and shows to the shopper; `null` clears it |
+| `cart` | In Checkout V2, the swell-js cart methods on the checkout steps ([`checkout-components.md`, "Changing the cart"](checkout-components.md#changing-the-cart-propscart)). While this method's payment runs, a call rejects at once with "The cart can't change while the payment runs." A component in `checkout.payment.button` also has `cart.submitOrder({ billing })`, which places the order ("A method's own Pay button") |
+| `setValidity(message)` | In `checkout.payment.methods`, a message keeps the order button disabled and shows to the shopper; in `checkout.payment.button` it shows under the component. `null` clears it |
 | `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). In Checkout V2 `fetch` carries the checkout component token, and a route function gets the cart in `req.swellContext` (`checkout-components.md`, "Calling the app's backend"). In the classic checkout and on other pages the calls are anonymous storefront ones: treat them like public routes |
 
 - `call` is deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`.
@@ -319,13 +321,14 @@ The function receives this under `req.data.intent` and answers with `{ result }`
 
 ### Lifecycle and Rendering
 
-1. Hosted checkout mounts the place `checkout.payment.methods` into the body of an app's method, and of the components the platform returns it mounts the one of the method's app whose `extension.id` is the method's extension (`extension_config_id`). A method without a component submits as before. In Checkout V2 every app method's component loads with the payment step and stays loaded while another method is chosen. The classic checkout mounts the selected method's component, and switching methods unmounts the frame. The checkout editor's preview mounts it as Checkout V2 does, on the merchant's test cart, and its payments run as on the live checkout (`checkout-components.md`, "In the editor's preview").
-2. **A component that renders nothing hides its method** in Checkout V2: while it returns `null`, the method leaves the list of methods and the methods the payment step names before it opens, and it comes back when the component renders again. While the chosen method is hidden, the first shown method stands in. Render nothing when the shopper can't pay with the method, such as Apple Pay in a browser without it. The classic checkout lists every method.
-3. An app method pays through its component only while payment is collected (`capture_total > 0`, or a payment is required); otherwise the method has no component and submits as before. The submit button is disabled while checkout is loading, until the component has started, and while it reports a validity message or an error. A component that fails to start shows its error and keeps that method's submit disabled; the shopper can switch to another method, except while checkout is loading, when the method options of an app method are locked.
-4. The frame is its own document: load a provider's script with a `<script>` element in the component, once per frame, and mount third-party widgets into your own ref.
-5. **A provider modal covers the page by itself.** Provider modals are fixed full-screen elements; when one appears the frame turns into a viewport overlay, whatever the component renders, and goes back when it closes. What the component renders is what the shopper sees in the methods list before the modal opens. If the provider's modal lets the shopper retry after a failed attempt, do not reject `submit` on a failure: keep the last error and settle only on success, or when the shopper closes the modal (reject with the last error, or `Payment cancelled`).
-6. In `submit`, validate and run the provider UI first, then `props.payment.createIntent(data)` if the provider needs a server-created order or session, and return the billing.
-7. If the provider can redirect away from checkout, handle `redirect` too: read `params`, verify the provider's status (`props.payment.getIntent(params)` is the browser trigger for the `payment.get_intent` hook), return `{ billing }`, and throw a shopper-readable error on failure. Redirect handlers must be idempotent: shoppers reload return URLs. Public keys may come from app settings; secret keys stay in functions.
+1. Hosted checkout mounts a payment extension's components at two places, `checkout.payment.methods` in the body of an app's method and `checkout.payment.button` at the Pay button. At each, of the components the platform returns, it mounts the one of the method's app whose `extension.id` is the method's extension (`extension_config_id`). A method without a component in `checkout.payment.methods` shows its name and description in its option. In Checkout V2 every app method's components load with the payment step and stay loaded while another method is chosen. The classic checkout mounts the selected method's component in `checkout.payment.methods`, and switching methods unmounts the frame; it leaves out the methods that have a component in `checkout.payment.button`. The checkout editor's preview mounts both places as Checkout V2 does, on the merchant's test cart, and its payments run as on the live checkout (`checkout-components.md`, "In the editor's preview").
+2. **A method's component that renders nothing hides the method,** in either place, in Checkout V2: while it returns `null`, or its content has no height, the method leaves the list of methods and the methods the payment step names before it opens, and it comes back when the component renders again. The components in `checkout.payment.button` of the methods that are not chosen stay laid out with no height, so they hide their methods too. While the chosen method is hidden, the first shown method stands in. Render nothing when the shopper can't pay with the method, such as Apple Pay in a browser without it.
+3. **While the chosen method has a component in `checkout.payment.button`, that component is its Pay button.** It stands where the checkout's Pay button is, at that button's width, between the total and the legal text, and the checkout's Pay button is gone. Until it has started, the checkout's Pay button shows there, disabled. Its error, and a message it sets with `setValidity`, show under it. Otherwise the checkout's Pay button pays: it sends `submit` to the method's component in `checkout.payment.methods`, and with none it places the order for the app's functions to charge.
+4. An app method pays through its components only while payment is collected (`capture_total > 0`, or a payment is required); otherwise the method has no components and submits as before. The submit button is disabled while checkout is loading, until the component has started, and while it reports a validity message or an error. A component that fails to start shows its error and keeps that method's submit disabled; the shopper can switch to another method, except while checkout is loading, when the method options of an app method are locked.
+5. The frame is its own document: load a provider's script with a `<script>` element in the component, once per frame, and mount third-party widgets into your own ref.
+6. **A provider modal covers the page by itself.** Provider modals are fixed full-screen elements; when one appears the frame turns into a viewport overlay, whatever the component renders, and goes back when it closes. What the component renders is what the shopper sees in the methods list before the modal opens. If the provider's modal lets the shopper retry after a failed attempt, do not reject `submit` on a failure: keep the last error and settle only on success, or when the shopper closes the modal (reject with the last error, or `Payment cancelled`).
+7. In `submit`, validate and run the provider UI first, then `props.payment.createIntent(data)` if the provider needs a server-created order or session, and return the billing.
+8. If the provider can redirect away from checkout, handle `redirect` too: read `params`, verify the provider's status (`props.payment.getIntent(params)` is the browser trigger for the `payment.get_intent` hook), return `{ billing }`, and throw a shopper-readable error on failure. Redirect handlers must be idempotent: shoppers reload return URLs. Public keys may come from app settings; secret keys stay in functions.
 
 Server-side capture, authorization validation and refunds belong in extension functions, not the component.
 
@@ -340,30 +343,107 @@ const { billing } = await handle.emit("submit", { billing: cart.billing });
 
 `createIntent` and `getIntent` work there too (vault `https://vault.schema.io`, `vaultUrl` option to change it); the host then saves the returned billing itself. Hosted checkout mounts by place: `mount(el, { target: "checkout.payment.methods", select: (c) => c.app === method.extension_app_id && c.extension?.id === (method.extension_config_id || method.id), context: { cart, method } })` returns a handle whose `emit` resolves with an array, one result per component that handled the event.
 
+### A method's own Pay button
+
+A provider's window, such as the Apple Pay or Google Pay sheet, a provider's popup or a passkey prompt, opens only from a click in the document that opens it. A payment component runs in its own cross-origin frame, and a press of the checkout's Pay button is a click in the checkout's page, so a `submit` handler can't open such a window. A method whose payment runs in one has its component in `checkout.payment.button`: the shopper's click lands in the component's frame, the component opens the window at once, and once the shopper confirmed there it places the order with `cart.submitOrder({ billing })`.
+
+```tsx
+import { useState } from "preact/hooks";
+import type { PaymentComponentProps } from "@swell/apps-sdk/components";
+
+export const config = {
+  description: "Pay button for the my-method extension",
+  extension: { id: "my-method" },
+  targets: [{ id: "checkout.payment.button" }],
+  ui: true,
+};
+
+export default function MyMethodButton({ context, cart, readonly }: PaymentComponentProps) {
+  const [busy, setBusy] = useState(false);
+  const pay = async () => {
+    // Opened in the click handler, before any await; `provider` is the provider's browser SDK
+    const session = provider.open({ amount: context.cart.capture_total, currency: context.cart.currency });
+    setBusy(true);
+    try {
+      await cart!.submitOrder!({ billing: { "my-method": { token: await session.token } } });
+      session.complete("success");
+    } catch (error) {
+      session.complete("failure", (error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <swell-button size="large" loading={busy} disabled={readonly} onClick={pay}>
+      {context.label}
+    </swell-button>
+  );
+}
+```
+
+- **Open the window in the click handler, before any `await`.** A request or a timer before it uses up the click, and the browser refuses the window. Load the provider's script and prepare its session as the component renders.
+- **`context.label`** is the text of the checkout's Pay button, such as `Pay $25.00`, in the shopper's language. With `ui: true`, `<swell-button size="large" loading={busy} disabled={readonly}>{context.label}</swell-button>` looks like the checkout's Pay button and runs the component's own logic. A wallet renders the provider's own button instead ("Wallets: Apple Pay and Google Pay").
+- **`readonly`** is true while the checkout loads or a payment runs.
+- `props.payment` and `on("redirect")` work as in `checkout.payment.methods`, and a return from the provider's page goes to this component.
+
+**`cart.submitOrder({ billing })`** places the order as a press of the checkout's Pay button does:
+
+1. An unfinished earlier step opens, and `submitOrder` rejects with "An earlier step is not finished." The payment step's fields are checked: their errors show, and it rejects with the first. A component that holds the step with `setValidity` makes it reject with its message (`checkout-components.md`, "Holding a step").
+2. The checkout saves the account and the billing address, recalculates taxes and promotions, reloads the cart and checks the shipping rates again. Changed rates open the Delivery step and reject with "The shipping options changed. Choose a shipping method again."
+3. When the amount due differs from the one in the `context.cart` the component last rendered with, it rejects with "The total changed. Check it and pay again.", and the component renders with the new cart. Build the window's amount from the current `context.cart` (`capture_total`, `currency`), so what the shopper confirmed is what is charged.
+4. `billing` is merged into the cart's billing as a `submit` handler's result is: the method's details under `billing.<method id>`, with `billing.method` set by the checkout ("Billing Persistence Contract"). The checkout places the order, and `submitOrder` resolves with the placed order (`CheckoutOrder`), as swell-js's `cart.submitOrder()` does, or rejects with the order's error, which the checkout also shows at the top of the step. A provider's redirect, an asynchronous payment and the order page follow as after the checkout's Pay.
+
+- Settle the provider's window from the result: success when `submitOrder` resolves, failure with its message when it rejects. The window opens before the checkout checks its form, so a missing field ends it as a failure; the field shows its error, and the shopper presses the button again.
+- `cart.submitOrder` is on the props of the components in `checkout.payment.button`. A call from a method that is not chosen rejects with "The payment method is not the chosen one.", and a call while one runs with "The order is being placed." Placed components and the components in `checkout.payment.methods` have the other cart methods. The type is `PaymentCartMethods`, where `submitOrder` is optional.
+
 ### Wallets: Apple Pay and Google Pay
 
-A provider's wallet is a payment method of its own, next to the app's card gateway: a payment extension with its own method id, functions and component.
+A provider's wallet is a payment method of its own, next to the app's card gateway: a payment extension with its own method id and functions, and one component, in `checkout.payment.button`.
 
 ```json
 {
   "extensions": [
     { "id": "card", "type": "payment", "method": "card" },
-    { "id": "adyen_apple_pay", "type": "payment", "name": "Apple Pay" }
+    { "id": "adyen_apple_pay", "type": "payment", "name": "Apple Pay" },
+    { "id": "adyen_google_pay", "type": "payment", "name": "Google Pay" }
   ]
 }
 ```
 
-- **Apple Pay** checks the domain of the page the shopper is on, also from inside the component's frame. Put the provider's domain association file at `.well-known/apple-developer-merchantid-domain-association` in the app root, which the store's domains serve (`app-integrations.md`, ".well-known files"), and the merchant registers the store's domains with the provider. The component creates the Apple Pay session for `context.domain`, and renders nothing when the browser can't pay with Apple Pay, which hides the method ("Lifecycle and Rendering"):
+The wallet's component:
 
-  ```tsx
-  // With Adyen Web: the session is for the checkout page's domain, not the frame's
-  const applePay = new ApplePay(checkout, { domainName: context.domain /* , amount, configuration, ... */ });
-  applePay.isAvailable().then(() => setAvailable(true), () => setAvailable(false));
-  // ...
-  if (!available) return null;
-  ```
+- **renders nothing where the browser can't pay with the wallet,** which takes the method out of the list ("Lifecycle and Rendering"). Check availability with the provider's SDK and catch its errors. Where the browser can pay, the option shows the method's name and description.
+- **renders the provider's own button,** as Apple's and Google's brand rules require. It stands in place of the checkout's Pay button while the method is chosen.
+- **opens the sheet on that button's click,** for the amount of `context.cart`, and once the shopper confirms calls `cart.submitOrder({ billing })` with the wallet's token under the method id, then completes the sheet with the result ("A method's own Pay button").
 
-- **Google Pay** needs no file: the frame allows `payment`, and the merchant adds the store's domains in the provider's dashboard.
+**Apple Pay** checks the domain of the page the shopper is on, also from inside the component's frame. Put the provider's domain association file at `.well-known/apple-developer-merchantid-domain-association` in the app root, which the store's domains serve (`app-integrations.md`, ".well-known files"), and the merchant registers the store's domains with the provider. Create the Apple Pay session for `context.domain`:
+
+```tsx
+// With Adyen Web, in an effect that runs again when context.cart's capture_total or currency changes
+const applePay = new ApplePay(checkout, {
+  domainName: context.domain, // the checkout page's domain, not the frame's
+  amount: { value: toSubunits(context.cart.capture_total, context.cart.currency), currency: context.cart.currency },
+  // configuration, ...
+  onSubmit: async (state, component, actions) => {
+    try {
+      await cart!.submitOrder!({ billing: { adyen_apple_pay: { payment_method: state.data.paymentMethod } } });
+      actions.resolve({ resultCode: "Authorised" });
+    } catch {
+      actions.reject();
+    }
+  },
+});
+// Apple's button mounts where the browser can pay; elsewhere the component's content has no height, which hides the method
+applePay.isAvailable().then(() => applePay.mount(element.current!), () => undefined);
+// ...
+return <div ref={element} />;
+```
+
+The charge hook reads the wallet's data at `req.data.adyen_apple_pay` and sends it to the provider for the order's amount.
+
+**Google Pay** needs no file: the frame allows `payment`, and the merchant adds the store's domains in the provider's dashboard. Its component is built the same way, with the provider's Google Pay element.
+
+Each wallet is activated on its own: the merchant saves it under Settings → Payments ("Native Binding & Merchant Activation"), and `swell inspect extensions app.<slug>.<extension id>` checks it.
 
 ## Verification & Common Mistakes
 
@@ -373,9 +453,9 @@ Verify in order:
 2. `swell app push` succeeds.
 3. `swell inspect functions --app=.` shows the payment functions with the expected `extension` and events.
 4. `swell inspect extensions app.<slug>.<extId>` reports `status: "activated"`. If the method must be selectable for subscription carts, the deployed `swell.json` entry has `"subscriptions": true`.
-5. The checkout component frame loads: `swell inspect extensions app.<slug>.<extId>` lists the component among the extension's bound components, and in hosted checkout the selected method shows its content and the order button enables.
+5. The checkout component frame loads: `swell inspect extensions app.<slug>.<extId>` lists the component among the extension's bound components, and in hosted checkout the selected method shows its content and the order button enables, or, for a component in `checkout.payment.button`, the component stands in place of the Pay button.
 6. `props.payment.createIntent(data)` resolves with browser-safe provider data.
-7. `submit` returns billing with the method's token under `billing.<methodId>` and the provider intent id under `billing.intent.<provider>.id`; the order's billing carries them.
+7. `submit` returns billing, or the method's own Pay button passes it to `cart.submitOrder`, with the method's token under `billing.<methodId>` and the provider intent id under `billing.intent.<provider>.id`; the order's billing carries them.
 8. Creating an order with the default order settings invokes `payment.charge` twice (`captured: false` then `captured: true`, same `transaction_id` both times), or once when the handler answered `captured: true`. Every call returns `success: true`, or `{ async: true }` for a charge the extension finishes later, which then records `success` on the payment.
 9. Refunding invokes `payment.refund` and returns `success: true` with a refund `transaction_id`.
 10. Voiding an authorized payment invokes `payment.void_charge` when the extension implements it, and the provider authorization is released.
@@ -389,4 +469,5 @@ Common mistakes:
 - Reading secret settings in the checkout component.
 - No `targets` in the component, or `extension` that is not an object: hosted checkout renders nothing for it.
 - Registering `submit` on every render without the effect cleanup: every registered handler runs, so the provider opens once per render.
+- Opening a provider's window (a wallet's sheet, a popup) from `submit`: the click was in the checkout's page, and the browser refuses the window. The method's component belongs in `checkout.payment.button` ("A method's own Pay button").
 - Assuming deploy alone proves the native payment flow selected the extension (Critical Contract #2).
