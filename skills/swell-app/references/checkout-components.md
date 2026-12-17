@@ -2,7 +2,7 @@
 
 A checkout component is an app component that the merchant places in Swell's hosted checkout. It renders at a named place of the page, reads the cart, changes it with the swell-js cart methods, keeps the app's own fields on the cart and its items, calls the app's backend with a token that names the cart, and can hold a step's button. It is built like every component (`components.md`: files, build limits, layout) and runs in the same cross-origin iframe.
 
-Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders payment components only. Two places belong to an extension and take components bound to it with `extension: { id }`, which come with the extension the merchant enables: `checkout.payment.methods`, the body of an app's own payment method (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
+Places render in Checkout V2, the checkout version the merchant picks in the dashboard's checkout settings. The classic checkout renders only payment components in `checkout.payment.methods`. Three places belong to an extension and take components bound to it with `extension: { id }`, which come with the extension the merchant enables: `checkout.payment.methods`, the body of an app's own payment method, `checkout.payment.button`, that method's own Pay button (`payment-extensions.md`), and `checkout.delivery.methods`, the body of a delivery option a shipping extension rated (`shipping-extensions.md`).
 
 Requires `@swell/apps-sdk` 2.2.0, `@swell/app-types` 1.5.1 and `@swell/cli` 2.9.53, or later.
 
@@ -47,7 +47,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | Payment | Payment methods | `checkout.payment.methods.before`, `.after`; `checkout.payment.methods` inside the chosen method, for the component of its payment extension | when the order needs a payment |
 | Payment | Billing address | `checkout.payment.billing.before`, `.after` | |
 | Payment | Order note | `checkout.payment.note.before`, `.after` | when the store shows the order note |
-| Payment | Pay button | `checkout.payment.submit.before`, `.after` | |
+| Payment | Pay button | `checkout.payment.submit.before`, `.after`; `checkout.payment.button` in place of the Pay button while the chosen method has a component there, for the component of its payment extension | |
 | Order summary | Cart items | `checkout.summary.items.before`, `.after`; `checkout.summary.items` inside each item | on the checkout steps |
 | Order summary | Discount code | `checkout.summary.coupon.before`, `.after` | on the checkout steps, when the store takes coupons or gift cards |
 | Order summary | Totals | `checkout.summary.totals.before`, `.after` | on the checkout steps |
@@ -67,7 +67,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 
 - The merchant arranges components in the dashboard's checkout editor, on the Apps tab: a tree of the checkout's groups and sections, where they add a component at a place its `targets` cover, move it, remove it and fill in its placement settings. Shoppers see the arrangement once the merchant publishes it.
 - The editor lists the components of the store's installed apps, at the installed version. A component can be placed several times: each placement is its own frame with its own settings.
-- An extension has one component at each of its places. A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant fills their placement settings; they have no Move and no Remove. A component bound to an extension stands only inside its option, and push refuses its other checkout targets (`payment-extensions.md`, `shipping-extensions.md`).
+- An extension has one component at each of its places. A payment method's component comes with the payment method the merchant enables, and a delivery option's component with the carrier, without a placement. The editor lists them under Payment methods, "Inside the method", and Delivery methods, "Inside the option", where the merchant fills their placement settings; they have no Move and no Remove. A payment method's own Pay button is in the Payment methods card too, as showing in place of the Pay button while its payment method is chosen. A component bound to an extension stands only at its type's places, inside its option and for a payment method also as its own Pay button, and push refuses its other checkout targets (`payment-extensions.md`, `shipping-extensions.md`).
 - In the editor's preview the component runs on the merchant's test cart as on a shopper's checkout ("In the editor's preview"). A component that fails to load shows its name in its place there, and leaves nothing on a shopper's page.
 
 ## Props
@@ -166,7 +166,7 @@ A hold guides the shopper and enforces nothing: Pay works before a frame has loa
 
 ## Calling the app's backend: `props.fetch`
 
-On the checkout's pages, `props.fetch` adds the checkout component token to requests to relative URLs, which reach the app's own origin. A route function of the app accepts the call without a secret key and gets the verified caller in `req.swellContext`: `surface: 'checkout'`, `cartId`, the cart this checkout addresses, `accountId`, the signed-in shopper (unset for a guest), and `storeUser: null`. A frontend's `/app-api` handler reads the same values with `verifySwellContext` from `@swell/apps-sdk`. The function then reads the cart with the app's own permissions (`read_carts`). After the order is placed, the cart's `order_id` names the order.
+On the checkout's pages, `props.fetch` adds the checkout component token to requests to relative URLs, which reach the app's own origin. A route function of the app accepts the call without a secret key and gets the verified caller in `req.swellContext`: `surface: 'checkout'`, `cartId`, the cart this checkout addresses, `accountId`, the signed-in shopper (unset for a guest), `checkoutHost`, the host of the checkout page the component runs on, unset when Swell can't confirm the store is served on it, `appHost`, the host of the app's own address the call came through, where its component frame runs, and `storeUser: null`. Both hosts are `host[:port]`, lowercase, with the port only when the address has one; Swell verifies them like the rest, so a function can act on them, such as setting up a payment provider for those hosts (`payment-extensions.md`, "Wallets: Apple Pay and Google Pay"). A function gets them once the app is pushed with `@swell/cli` 2.9.59. A frontend's `/app-api` handler reads the same values with `verifySwellContext` from `@swell/apps-sdk`, the hosts from 2.2.9. The function then reads the cart with the app's own permissions (`read_carts`). After the order is placed, the cart's `order_id` names the order.
 
 ```ts
 // functions/points.ts
@@ -215,7 +215,7 @@ Once a `props.fetch` request to the app's own origin other than `GET` and `HEAD`
 
 ## Changing the cart: `props.cart`
 
-Every component on the checkout steps changes the cart through `props.cart`, the swell-js cart methods: a placed one, a carrier's inside its delivery option and a payment method's inside its method. Each returns a promise of the new `CheckoutCart`.
+Every component on the checkout steps changes the cart through `props.cart`, the swell-js cart methods: a placed one, a carrier's inside its delivery option and a payment method's, inside its method or as its own Pay button. Each returns a promise of the new `CheckoutCart`. A payment method's own Pay button also has `submitOrder({ billing })`, which places the order (`payment-extensions.md`, "A method's own Pay button").
 
 | Method | What it does |
 | --- | --- |
@@ -233,7 +233,7 @@ Every component on the checkout steps changes the cart through `props.cart`, the
 - A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. A line or gift card the cart no longer has rejects with "Item not found" or "Gift card not found". Once the cart became an order, a method rejects with "The order is placed".
 - A method whose change the server saved but whose new cart could not be read rejects with "The change was saved, but the cart could not be read again"; calling it again would make the change twice.
 - The cart methods run from the shopper's browser and the shopper can call the same checkout API, so an app's backend checks the cart before it grants anything for what a method added.
-- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props of a placed component and a carrier's, `PaymentComponentProps` a payment method's, `CheckoutCartMethods` the methods and `CheckoutCartItemInput` an item.
+- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props of a placed component and a carrier's, `PaymentComponentProps` a payment method's, `CheckoutCartMethods` the methods, `PaymentCartMethods` a payment method's with `submitOrder`, `PaymentCheckoutMethods` its button's `checkout.validate` and `CheckoutCartItemInput` an item.
 
 ```tsx
 // components/ProtectionPlan.tsx
