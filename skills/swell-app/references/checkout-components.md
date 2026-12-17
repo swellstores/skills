@@ -233,7 +233,7 @@ Every component on the checkout steps changes the cart through `props.cart`, the
 - A refusal rejects with the server's message, such as an invalid coupon, and the checkout shows nothing of it: the component shows the message. A line or gift card the cart no longer has rejects with "Item not found" or "Gift card not found". Once the cart became an order, a method rejects with "The order is placed".
 - A method whose change the server saved but whose new cart could not be read rejects with "The change was saved, but the cart could not be read again"; calling it again would make the change twice.
 - The cart methods run from the shopper's browser and the shopper can call the same checkout API, so an app's backend checks the cart before it grants anything for what a method added.
-- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props of a placed component and a carrier's, `PaymentComponentProps` a payment method's, `CheckoutCartMethods` the methods, `PaymentCartMethods` a payment method's with `submitOrder` and `CheckoutCartItemInput` an item.
+- Types: `CheckoutComponentProps` from `@swell/apps-sdk/components` types the props of a placed component and a carrier's, `PaymentComponentProps` a payment method's, `CheckoutCartMethods` the methods, `PaymentCartMethods` a payment method's with `submitOrder`, `PaymentCheckoutMethods` its button's `checkout.validate` and `CheckoutCartItemInput` an item.
 
 ```tsx
 // components/ProtectionPlan.tsx
