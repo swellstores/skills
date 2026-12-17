@@ -273,7 +273,7 @@ export default function MyMethodPay({ context, settings, on, payment }: PaymentC
 | `cart` | In Checkout V2, the swell-js cart methods on the checkout steps ([`checkout-components.md`, "Changing the cart"](checkout-components.md#changing-the-cart-propscart)). While this method's payment runs, a call rejects at once with "The cart can't change while the payment runs." A component in `checkout.payment.button` also has `cart.submitOrder({ billing })`, which places the order ("A method's own Pay button") |
 | `checkout` | In `checkout.payment.button`: `checkout.validate()`, whether the checkout could place the order now, as far as it knows without the server. Call it in the button's click handler before the provider's window opens ("A method's own Pay button") |
 | `setValidity(message)` | In `checkout.payment.methods`, a message keeps the order button disabled and shows to the shopper; in `checkout.payment.button` it shows under the component. `null` clears it |
-| `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). In Checkout V2 `fetch` carries the checkout component token, and a route function gets the cart in `req.swellContext` (`checkout-components.md`, "Calling the app's backend"). In the classic checkout and on other pages the calls are anonymous storefront ones: treat them like public routes |
+| `fetch`, `locale`, `readonly`, `params` | As in `components.md`. `readonly` follows the checkout's loading state (initial load and submit). In Checkout V2 `fetch` carries the checkout component token, and a route function gets the cart and the checkout's and the app's hosts in `req.swellContext` (`checkout-components.md`, "Calling the app's backend"). In the classic checkout and on other pages the calls are anonymous storefront ones: treat them like public routes |
 
 - `call` is deprecated: it offers only `createIntent` and `getIntent`; use `props.payment`.
 - `createIntent` takes the account from `context.cart.account_id` and the gateway from the platform: do not pass either. `data` arrives in the hook as `req.data.intent`; send only what the hook needs (`amount`, `currency`).
@@ -425,108 +425,16 @@ The wallet's component:
 
 - **renders nothing where the browser can't pay with the wallet,** which takes the method out of the list ("Lifecycle and Rendering"). Check availability with the provider's SDK and catch its errors. Where the browser can pay, the option shows the method's name and description.
 - **renders the provider's own button,** as Apple's and Google's brand rules require. It stands in place of the checkout's Pay button while the method is chosen.
-- **renders nothing until the wallet answers, then a container of the button's height.** A provider's button that is itself a frame, as Stripe's is, sizes itself only once the browser draws it, and the checkout keeps the button of a method that is not chosen collapsed. Until the wallet answers, the component renders nothing or a container with no height for the provider's button to mount into; once the wallet can pay, the container takes the button's height (`minHeight: 48px` for a 48px button), which tells the checkout the method has a button.
-- **asks `checkout.validate()` in the provider's click hook,** such as the `click` event of Stripe's Express Checkout Element, and opens the sheet when it answers `true`, for the amount of `context.cart`. Once the shopper confirms it calls `cart.submitOrder({ billing })` with the wallet's token under the method id, then completes the sheet with the result ("A method's own Pay button").
+- **renders nothing until the wallet answers, then a container of the button's height.** A provider's button that is itself a frame sizes itself only once the browser draws it, and the checkout keeps the button of a method that is not chosen collapsed. Until the wallet answers, the component renders nothing or a container with no height for the provider's button to mount into; once the wallet can pay, the container takes the button's height (`minHeight: 48px` for a 48px button), which tells the checkout the method has a button.
+- **asks `checkout.validate()` in the provider's click hook,** and opens the sheet when it answers `true`, for the amount of `context.cart`. Once the shopper confirms it calls `cart.submitOrder({ billing })` with the wallet's token under the method id, then completes the sheet with the result ("A method's own Pay button").
 
-**Wallets need HTTPS.** Served over HTTP, `localhost` included, the checkout gets no wallet from Stripe, and the wallet's component renders nothing. Run a local checkout over HTTPS to see the wallets.
+**Wallets need HTTPS.** The checkout gives the component's frame `allow="payment *"`, so a wallet's sheet opens from inside it. Wallets work only on HTTPS pages: served over HTTP, `localhost` included, providers offer none, and the wallet's component renders nothing. Run a local checkout over HTTPS to see the wallets.
 
-**Apple Pay** checks the domain of the page the shopper is on, also from inside the component's frame. Put the provider's domain association file at `.well-known/apple-developer-merchantid-domain-association` in the app root, which the store's domains serve (`app-integrations.md`, ".well-known files"), and the merchant registers the store's domains with the provider. Create the Apple Pay session for `context.domain`:
+**Apple Pay** checks the domain of the page the shopper is on, also from inside the component's frame. Put the provider's domain association file at `.well-known/apple-developer-merchantid-domain-association` in the app root, which the store's domains serve (`app-integrations.md`, ".well-known files"). An Apple Pay session is created for `context.domain`, the checkout page's domain, not the frame's.
 
-```tsx
-// With Adyen Web, in an effect that runs again when context.cart's capture_total or currency changes
-const applePay = new ApplePay(checkout, {
-  domainName: context.domain, // the checkout page's domain, not the frame's
-  amount: { value: toSubunits(context.cart.capture_total, context.cart.currency), currency: context.cart.currency },
-  // configuration, ...
-  onSubmit: async (state, component, actions) => {
-    try {
-      await cart!.submitOrder!({ billing: { adyen_apple_pay: { payment_method: state.data.paymentMethod } } });
-      actions.resolve({ resultCode: "Authorised" });
-    } catch {
-      actions.reject();
-    }
-  },
-});
-// Apple's button mounts where the browser can pay; elsewhere the component's content has no height, which hides the method
-applePay.isAvailable().then(() => applePay.mount(element.current!), () => undefined);
-// ...
-return <div ref={element} />;
-```
+**Google Pay** needs no file.
 
-The charge hook reads the wallet's data at `req.data.adyen_apple_pay` and sends it to the provider for the order's amount.
-
-**Google Pay** needs no file: the frame allows `payment`, and the merchant adds the store's domains in the provider's dashboard. Its component is built the same way, with the provider's Google Pay element.
-
-**Stripe's Express Checkout Element** works inside the component's frame, which the checkout gives `allow="payment *"`. Google Pay shows in Chrome in the cross-origin frame. Apple Pay inside a frame needs Safari 17 or later, and, since the frame's domain (the app installation's origin, `components.md`) differs from the checkout page's, Stripe needs both registered as payment method domains: the store's domain and the frame's domain. The whole flow is click, `checkout.validate()`, the sheet, `confirm`, `stripe.createPaymentMethod({ elements })` and `cart.submitOrder`:
-
-```tsx
-import { useEffect, useRef, useState } from "preact/hooks";
-import { loadStripe, type StripeElements, type StripeExpressCheckoutElement } from "@stripe/stripe-js";
-import type { PaymentComponentProps } from "@swell/apps-sdk/components";
-
-export const config = {
-  extension: { id: "stripe_google_pay" },
-  targets: [{ id: "checkout.payment.button" }],
-};
-
-// Stripe's button height, which the container keeps once the wallet can pay
-const HEIGHT = 48;
-type Settings = { stripe: { publishable_key: string } };
-
-export default function GooglePay({ context, cart, checkout, settings }: PaymentComponentProps<never, Record<string, unknown>, Settings>) {
-  const element = useRef<HTMLDivElement>(null);
-  const elements = useRef<StripeElements>();
-  const [state, setState] = useState<"loading" | "ready" | "none">("loading");
-  const amount = toSubunits(context.cart.capture_total, context.cart.currency);
-  const currency = context.cart.currency.toLowerCase();
-
-  useEffect(() => {
-    let gone = false;
-    let button: StripeExpressCheckoutElement | undefined;
-    loadStripe(settings.stripe.publishable_key).then((stripe) => {
-      if (gone || !stripe) return setState("none");
-      const created = stripe.elements({ mode: "payment", amount, currency, paymentMethodCreation: "manual" });
-      elements.current = created;
-      button = created.create("expressCheckout", {
-        // one wallet per method
-        paymentMethods: { googlePay: "always", applePay: "never", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
-        buttonHeight: HEIGHT,
-      });
-      button.on("ready", ({ availablePaymentMethods }) => setState(availablePaymentMethods?.googlePay ? "ready" : "none"));
-      button.on("loaderror", () => setState("none"));
-      // Stripe gives the click 1 second to open the sheet
-      button.on("click", async (event) => {
-        if (await checkout!.validate!()) event.resolve();
-        else event.reject();
-      });
-      button.on("confirm", async (event) => {
-        try {
-          const { error: invalid } = await created.submit();
-          if (invalid) throw invalid;
-          const result = await stripe.createPaymentMethod({ elements: created });
-          if (result.error) throw result.error;
-          await cart!.submitOrder!({ billing: { stripe_google_pay: { payment_method: result.paymentMethod.id } } });
-        } catch (failure) {
-          // the sheet shows the checkout's or Stripe's message
-          event.paymentFailed({ reason: "fail", message: (failure as Error).message });
-        }
-      });
-      button.mount(element.current!);
-    }, () => setState("none"));
-    return () => {
-      gone = true;
-      button?.destroy();
-    };
-  }, []);
-
-  // The sheet's amount follows the cart
-  useEffect(() => void elements.current?.update({ amount, currency }), [amount, currency]);
-
-  return state === "none" ? null : <div ref={element} style={{ minHeight: state === "ready" ? `${HEIGHT}px` : 0 }} />;
-}
-```
-
-The charge hook reads the payment method at `req.data.stripe_google_pay.payment_method`. An Apple Pay method is the same component with `applePay: "always"`, `googlePay: "never"` and `availablePaymentMethods?.applePay`.
+**Setup with the provider for the hosts.** Setup a method needs with its provider for the hosts it runs on, such as registering the domains a wallet shows on, goes in a route function of the app that the component calls with `props.fetch`. The function reads the provider's secret from the app's settings and gets the hosts in `req.swellContext`, signed by Swell: `checkoutHost`, the host of the checkout page the component runs on, and `appHost`, the host of the app's address, where the component's frame runs (`checkout-components.md`, "Calling the app's backend"). It sets up the hosts Swell signed: a host sent in the request's body can name any site.
 
 Each wallet is activated on its own: the merchant saves it under Settings → Payments ("Native Binding & Merchant Activation"), and `swell inspect extensions app.<slug>.<extension id>` checks it.
 
