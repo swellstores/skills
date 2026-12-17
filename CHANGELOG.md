@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `swell-storefront-extensions`: how a block looks while it loads, in `references/embeds.md`, "The block script". A skeleton shaped like the block (its heading, lines, tiles or table rows) shows at once instead of "Loading…" text or a spinner, in the text color at low opacity so it suits light and dark sections, with a gentle pulse that stops under `prefers-reduced-motion: reduce`, and `role="status"` with visually hidden text for screen readers.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added
