@@ -269,6 +269,26 @@ export async function GET(request: Request) {
 
 The context proves the request came through one of the store's storefronts, not who the shopper is: storefront pages are public. `accountId` says who is signed in (absent for a guest), not what they may see: check that it owns any private data you return. The context has `surface: "storefront"`, `storefrontId`, `storefrontHost`, `accountId`, `mode` and `clientIp`. Send `storefront.locale` in `accept-language` to get answers in the page's language. **Rate-limit on `context.clientIp`** (`@swell/apps-sdk` 2.1.5 has it): behind the proxy the request's own address is Swell's, the same for every shopper. To send the app's own credential, such as a token the app issued its signed-in customer, use `X-App-Authorization`; `Authorization` is read as a Swell key and never reaches the app. A self-hosted frontend also passes `appId` to `verifySwellContext` (the `swell-app` skill's `references/frontend.md`). `public` route functions stay reachable at `/functions/<app_id>/<name>` on the store's addresses. A component block calls with `props.fetch`, which on a storefront carries a `Swell-Component-Token` (from `/.swell/component-token?app=<app>` on the storefront's origin, 10 minutes, refreshed a minute early) that the gateway turns into the same context; that differs from a component mounted on another page with `createComponents`, whose calls are anonymous (`components.md`).
 
+## Testing blocks locally
+
+Run `swell app dev --blocks` (`@swell/cli` 2.9.58) after changing a block's script, component or declaration, and before `swell app push`. It runs the app as `swell app dev` does and serves a local test page, linked in the terminal, that mounts every block with its defaults, with nothing set and with edge values of each prop (longest text, min and max numbers, every select option, real picker records from the test environment), in light and dark themes, on each page type in `pages`, and in a cart drawer it opens and closes; component blocks load in frames on another origin. In CI, or as an agent, run `swell app dev --check` instead: the same page headless in Chrome, then Lighthouse (median of three runs of the page with no block and with each block alone). It implies `--blocks` and `--no-push`, exits 0 when every check passes, 1 when one fails and 2 when the run itself fails (no Chrome, page timeout), and `--report <file>` writes `{ app, checks: [{ id, title, status, detail?, findings? }] }` (`status`: `pass`, `warn`, `fail`, `skip`). It needs Chrome or Chromium (`CHROME_PATH`), `swell login` and the app's dependencies installed (`npm ci`).
+
+| Check (`id`) | A failure means | Fix |
+| --- | --- | --- |
+| Touches only its own elements (`own-element`) | The block added, removed or changed nodes or attributes outside its element | Render into its own element or shadow root only |
+| Adds no global CSS (`global-css`) | New stylesheets on the page | Styles in the shadow root's `adoptedStyleSheets` |
+| Adds no globals but SwellAppBlocks (`globals`) | `window.<name>` appeared: usually top-level `function` or `var` in the script | Wrap the script in an IIFE (`swell create block` scaffolds one) |
+| Calls only its app and declared origins (`csp`) | A Content Security Policy violation | Add the origin to `connect` or `img`, or call through the app |
+| Renders for every allowed value (`renders`) | `mount` threw, the script registered no block with that id, or a component block didn't load, often because it can't compile (run `npm ci` first) | Handle empty and edge props; install dependencies |
+| Uses hidden when it has nothing to show (`hidden`) | The block shows nothing without `hidden`, or sets `hidden` and still takes room | Set `hidden` on the element when there's nothing to show |
+| Uses the theme tokens (`theme`) | It looks the same in light and dark themes | Style with the `--swell-*` tokens |
+| Mounts and cleans up in a cart drawer (`drawer`) | No mount in the drawer, the wrong number of mounts or cleanups, or a frame left behind | Register with `SwellAppBlocks` and return a cleanup |
+| Backend checks the Swell context (`backend-context`) | The app's backend answered a request without a Swell-Context | Verify the context on every block endpoint. Skipped until a block calls its backend: click one on the page, then Run again |
+| Script is small (`script-size`) | Over 150 KB gzipped (a warning over 50 KB) | Load heavy parts when the shopper interacts |
+| Costs at most 10 Lighthouse points (`performance`, `--check` only) | The page's score with the block alone is more than 10 points below the page with no block | Defer work and assets until needed |
+
+The page signs its own Swell-Context with a key made for the run, and the app's frontend trusts it only during the run (`SWELL_HEADERS_JWKS_URL`, in a `.dev.vars.swell-blocks` copy of `.dev.vars` removed on exit, or in the frontend's environment). Passing doesn't prove a block works on a real storefront: still place it in the storefront editor on a test store.
+
 ## Limits
 
 | Limit | Value |
