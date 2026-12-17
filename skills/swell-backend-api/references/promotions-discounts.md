@@ -1,6 +1,6 @@
 # Coupons, promotions, gift cards and purchase links
 
-Coupons and promotions share one rule shape and differ in how they reach a cart or an order. A gift card is stored value: it pays, and it does not reduce a total. Field shapes are in `GET /:models/coupons`, `/:models/promotions`, `/:models/giftcards` and `/:models/purchaselinks`.
+Coupons and promotions share one rule shape and differ in how they reach a cart or an order. Discount apps add their discounts after them and own the codes native coupons don't know ("With discount apps" below). A gift card is stored value: it pays, and it does not reduce a total. Field shapes are in `GET /:models/coupons`, `/:models/promotions`, `/:models/giftcards` and `/:models/purchaselinks`.
 
 ## Coupons and promotions
 
@@ -30,6 +30,17 @@ A rule is an entry of `discounts`, such as `{ type: 'total', value_type: 'percen
 - **One coupon per record.** Another code replaces it, and `coupon_code: null` removes it. A refused code is an error on `coupon_code` with code `INVALID`, so the message tells the cases apart: `Not found`, `Coupon not active`, `Coupon not valid` (before `date_valid`), `Coupon expired`, `Coupon use limit reached (N)`, `Coupon code use limit reached (N)`, `Coupon customer use limit reached (N)`, and `Coupon not applicable to customer group` or `segment`.
 - **A use is recorded when an order is placed**, not on a cart or a draft order, so the limits count orders. `use_count` on the coupon and on each code follows `/coupons:uses`: read it, never write it.
 - **`discount_total` is line items only.** A shipping discount is in `shipment_discount` and is already taken out of `shipment_total`. The total given away is `discount_total + shipment_discount`.
+
+## With discount apps
+
+Discount apps add to promotions and coupons. The merchant turns them on in Settings → Discounts, several at once, which writes an entry `{ id: 'app_<appId>_<extId>', name, extension_app_id, extension_config_id, enabled }` per app in `/settings/discounts.apps`. An entry counts while it is `enabled`, and its app is installed, turned on and declares the extension. The app's side is in the `swell-app` skill, `references/discount-extensions.md`.
+
+- **Promotions, coupons, discount groups and cross-sell discounts apply first**, as without apps. Then each app that counts adds its entries, in the list's order. Discount groups govern native discounts only. An app's line amounts are cut to what the line has left, and its shipping amounts to what is left of `shipment_price`.
+- **A code native coupons know stays theirs.** A code they don't know goes to the apps and is kept as typed, without `coupon_id`, once an app accepts it. Otherwise the write is refused with an error on `coupon_code`: an app's message and code, or `Not found` and `INVALID`. No coupon use is recorded for an app's code.
+- **The apps' entries in `discounts`** carry `name`, the label to show, `shipping: true` on one that discounts shipping, and `extension_app_id` and `extension_config_id`, the app that gave them; a code's entry has `type: 'coupon'`. Their amounts on lines are in `items[].discounts`, and their shipping parts add to `shipment_discount`.
+- **`$discounts: true` on a write asks the apps again.**
+- **An app's failure refuses an order** with an error on `discounts` (`Discounts could not be calculated`) as it is placed, on an edit of a placed order that asks the apps, and on a subscription's write that asks them. A cart write goes on without that app's discounts, the error in `$function_errors`.
+- **When an app goes off**, its entries are removed from carts, draft orders and subscriptions on their next write. Placed orders keep theirs.
 
 ## Bulk coupon codes
 
