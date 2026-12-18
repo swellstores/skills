@@ -23,7 +23,7 @@ Merchant Save writes an entry in `/settings/discounts.apps`: `{ id: "app_<appId>
 
 ### 3. The platform takes discount fields from the answer and nothing else
 
-The answer is not merged into the record. The platform reads the fields listed under "Hook Function Contract" and drops the rest of the answer, totals and other entry fields included. It stamps each entry with `extension_app_id` and `extension_config_id`, as it stamps the services a shipping extension rates, and adds the app's entries after the entries already on the record.
+The answer is not merged into the record. The platform reads the fields listed under "Hook Function Contract" and drops the rest of the answer, totals and other entry fields included. It stamps each entry with `extension_app_id` and `extension_config_id`, as it stamps the services a shipping extension rates, and adds the app's entries after the discounts so far: the native item discounts and the earlier apps' entries. Native shipping discounts apply once shipping is rated and come after the apps' entries in `discounts`.
 
 ### 4. Every answer is an object, within 10 seconds
 
@@ -265,7 +265,7 @@ Verify in order:
 
 1. `swell inspect extensions app.<slug>.<extId>` reports `status: "activated"`; it knows the `discount` type from `@swell/cli` 2.9.60. The binding it checks is `/settings/discounts/apps/app_<appId>_<extId>`. `not activated` means no entry, `app id mismatch` or `id mismatch` an entry that names another app or extension, `not enabled` an entry switched off or the app turned off, `not deployed` an installed version that doesn't declare the extension (`swell app push`), and `no handler` no `order.discounts` function: its action is `swell create function order-discounts.ts model -e order.discounts -y`, then set `extension: "<extId>"` in that function's config.
 2. `swell api put '/carts/<id>' --body '{"$discounts":true}'` fires `order.discounts` of every app that is on, and `order.shipment_discounts` when the cart has a shipping price.
-3. The cart's `discounts[]` carry the app's entries with `extension_app_id`, after the native ones, `items[].discounts` their line amounts, and `discount_total` and `shipment_discount` their sums.
+3. The cart's `discounts[]` carry the app's entries with `extension_app_id`, after the native item discounts, `items[].discounts` their line amounts, and `discount_total` and `shipment_discount` their sums.
 4. `swell api put '/carts/<id>' --body '{"coupon_code":"<code>"}'` answers the cart with the code, or `errors.coupon_code` with the app's reason.
 5. `swell logs --type function --app=.` shows the invocations and provider responses.
 
