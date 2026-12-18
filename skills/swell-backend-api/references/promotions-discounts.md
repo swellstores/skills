@@ -33,7 +33,7 @@ A rule is an entry of `discounts`, such as `{ type: 'total', value_type: 'percen
 
 ## With discount apps
 
-Discount apps add to promotions and coupons. The merchant turns them on in Settings → Discounts, several at once, which writes an entry `{ id: 'app_<appId>_<extId>', name, extension_app_id, extension_config_id, enabled }` per app in `/settings/discounts.apps`. An entry counts while it is `enabled`, and its app is installed, turned on and declares the extension. The app's side is in the `swell-app` skill, `references/discount-extensions.md`.
+Discount apps add to promotions and coupons. The merchant turns them on in Settings → Discounts, several at once, which writes an entry `{ id: 'app_<appId>_<extId>', name, extension_app_id, extension_config_id, enabled }` per app in `/settings/discounts.apps`. The apps apply in the order of the entries, which the merchant sets by dragging the rows. An entry counts while it is `enabled`, and its app is installed, turned on and declares the extension. The app's side is in the `swell-app` skill, `references/discount-extensions.md`.
 
 - **Promotions, coupons, discount groups and cross-sell discounts apply first**, as without apps. Then each app that counts adds its entries, in the list's order. Discount groups govern native discounts only. An app's line amounts are cut to what the line has left, and its shipping amounts to what is left of `shipment_price`.
 - **A code native coupons know stays theirs.** A code they don't know goes to the apps and is kept as typed, without `coupon_id`, once an app accepts it. Otherwise the write is refused with an error on `coupon_code`: an app's message and code, or `Not found` and `INVALID`. No coupon use is recorded for an app's code.

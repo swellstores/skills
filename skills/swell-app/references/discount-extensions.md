@@ -239,7 +239,7 @@ Provider credentials are ordinary app settings, read with `req.swell.settings()`
 3. *(Optional)* Open the row's settings dialog, fill in provider credentials, and Save the dialog (writes the per-extension app settings).
 4. Toggle the row on and click **Save** at the page level.
 
-Step 4 writes the app's entry in `/settings/discounts.apps` with `enabled: true`. A new entry goes after the ones already there, so apps are asked in the order the merchant first turned them on; switching an entry off and on keeps its place. Other discount apps stay on. Without an enabled entry, `order.discounts` does not dispatch to the extension, and the store's discounts are calculated without the app. Turning the app off in Apps or uninstalling it switches its entries off.
+Step 4 writes the app's entry in `/settings/discounts.apps` with `enabled: true`. Apps are asked in the order of the entries, which is the order of the card's rows: a new entry goes after the ones already there, the merchant drags rows to reorder them and saves, and switching an entry off and on keeps its place. Other discount apps stay on. Without an enabled entry, `order.discounts` does not dispatch to the extension, and the store's discounts are calculated without the app. Turning the app off in Apps or uninstalling it switches its entries off.
 
 ## Subscriptions and Renewals
 
