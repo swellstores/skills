@@ -28,7 +28,7 @@ The phase determines whether the return value affects state, and which state:
 
 ## Pre-mutation context
 
-`req.data.$record` holds the pre-mutation record on updates: `before:updated`, `after:updated`, and domain events raised by an update (`order.shipping`, `order.taxes`). It is absent or `null` on create (check with `if (!$record)`) and on deletes (the record itself is spread into `req.data` instead).
+`req.data.$record` holds the pre-mutation record on updates: `before:updated`, `after:updated`, and domain events raised by an update (`order.shipping`, `order.taxes`, `order.discounts`, `order.shipment_discounts`). It is absent or `null` on create (check with `if (!$record)`) and on deletes (the record itself is spread into `req.data` instead).
 
 On an update, `req.data` carries only the fields of the write, not the whole record. To read a field the write may not have changed, merge: `const record = { ...req.data.$record, ...req.data };`. The fields of this write win, and the spread works on create too, where `$record` is `null`. Use `$record` alone for state-transition checks:
 
@@ -80,7 +80,7 @@ A hook can name any event the model declares: `created`, `updated` and `deleted`
 
 List a model's declared events with `swell inspect models /orders` and read `events.types`. Standard models already ship their domain events; subscribe to them, never redeclare them.
 
-Extension events (`payment.charge`, `payment.refund`, `payment.void_charge`, `order.shipping`, `order.taxes`) are not triggered by writes: platform code invokes them for the app configured on that method. They record no event, so `after:payment.charge` is a hook or nothing.
+Extension events (`payment.charge`, `payment.refund`, `payment.void_charge`, `order.shipping`, `order.taxes`, `order.discounts`, `order.shipment_discounts`) are not triggered by writes: platform code invokes them for the app configured on that method. They record no event, so `after:payment.charge` is a hook or nothing.
 
 ## Custom hook events
 
@@ -107,7 +107,7 @@ Custom events on your own collections must be declared in the model before any f
 - `hook_retry_attempts` ≤ 3 — retries only when the invocation returns no status at all (timeout or network error); a function that responds with an error status is never retried.
 - `hook_*` knobs are valid on app-defined collections only — declaring either on a standard model fails install.
 
-A custom event can also declare `"extension": true`, which makes its `conditions` optional. Extension events are not dispatched by record writes at all: platform code (payment, shipping, tax) invokes them explicitly for the app configured on that method, matching the function's own `config.extension`. There is no app-facing API to dispatch one, so `extension: true` on your own collection's event will never fire on its own. See the relevant extension reference for dispatch semantics.
+A custom event can also declare `"extension": true`, which makes its `conditions` optional. Extension events are not dispatched by record writes at all: platform code (payment, shipping, tax, discount) invokes them explicitly for the app configured on that method, matching the function's own `config.extension`. There is no app-facing API to dispatch one, so `extension: true` on your own collection's event will never fire on its own. See the relevant extension reference for dispatch semantics.
 
 ## Several hooks of one app
 

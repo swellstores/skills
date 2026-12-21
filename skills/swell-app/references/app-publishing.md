@@ -45,7 +45,7 @@ Uninstall removes installed *resources*, by config type:
 
 **Data survives a normal uninstall or version update.** Reinstall restores access to saved settings, rows in the app's collections and `$app.<app_id>.*` values on standard records. During uninstall, `--clear-settings` ("Clear app settings") deletes saved settings. The store owner can permanently delete the rows and app field values with `--clear-data` ("Clear app data").
 
-Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. Uninstalling or turning the app off disables the shipping carriers, payment methods and tax provider it served. Its credentials stop working while uninstalled (`app_uninstalled`) or disabled (`app_inactive`).
+Uninstall sets `uninstalled: true`. Reinstall restores the app's `public_id`. Uninstalling or turning the app off disables the shipping carriers, payment methods, tax provider and discount apps it served. Its credentials stop working while uninstalled (`app_uninstalled`) or disabled (`app_inactive`).
 
 **Uninstalling a theme app deletes the store's copies of that theme in the target environment**, even without `--clear-data`.
 
@@ -84,7 +84,7 @@ On push and install, `-y`/`--yes` requires `--replace-app`. Replacement asks onc
 
 - **Moves:** the records of the original's collections, its fields on standard records and its saved settings, as they are. A renamed or retyped field needs your own migration.
 - **Doesn't move:** app secrets, the merchant's edits to notifications, past events and logs.
-- **Shipping, payment and tax services** the original served are switched off, and stay off until the merchant selects your app's in Settings. The app is absent from that environment until the command ends.
+- **Shipping, payment, tax and discount services** the original served are switched off, and stay off until the merchant selects your app's in Settings. The app is absent from that environment until the command ends.
 - **If it stops, run the command it prints to resume.** The store records how far it got.
 - **It is refused, before anything changes,** when the user isn't the store's owner, when the holder is a development app, a theme or a storefront app, when storefronts use the original, and when your app already has data there.
 

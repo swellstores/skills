@@ -49,7 +49,7 @@ A place id is `checkout.<section>.before` or `checkout.<section>.after`, and the
 | Payment | Order note | `checkout.payment.note.before`, `.after` | when the store shows the order note |
 | Payment | Pay button | `checkout.payment.submit.before`, `.after`; `checkout.payment.button` in place of the Pay button while the chosen method has a component there, for the component of its payment extension | |
 | Order summary | Cart items | `checkout.summary.items.before`, `.after`; `checkout.summary.items` inside each item | on the checkout steps |
-| Order summary | Discount code | `checkout.summary.coupon.before`, `.after` | on the checkout steps, when the store takes coupons or gift cards |
+| Order summary | Discount code | `checkout.summary.coupon.before`, `.after` | on the checkout steps, when the store takes coupons or gift cards or has a discount app on |
 | Order summary | Totals | `checkout.summary.totals.before`, `.after` | on the checkout steps |
 | Order placed | Thank-you message | `checkout.confirmation.title.before`, `.after` | on the order page |
 | Order placed | Order details | `checkout.confirmation.details.before`, `.after` | on the order page |
@@ -98,7 +98,7 @@ A component mounts once and stays while its section can show. A cart change re-r
 | Field | What it is |
 | --- | --- |
 | `target` | The place the component stands in, e.g. `checkout.summary.totals.before`. A component placed at several places can adapt to each. |
-| `cart` | The cart's public fields: items, totals and `currency`, coupon, discounts, gift cards with the `id` that `removeGiftcard` takes, the shipping address with the chosen service, the delivery options offered, the billing address and method, the signed-in account. It has no store settings, no identifiers that address the cart, and no app's fields. |
+| `cart` | The cart's public fields: items, totals and `currency`, coupon, discounts (a discount app's with `name` and `shipping`, `discount-extensions.md`), gift cards with the `id` that `removeGiftcard` takes, the shipping address with the chosen service, the delivery options offered, the billing address and method, the signed-in account. It has no store settings, no identifiers that address the cart, and no app's fields. |
 | `step` | The step the shopper has open: `contact`, `delivery` or `payment`; `confirmation` on the order page. |
 | `item` | In `checkout.summary.items` and `checkout.confirmation.items`: that cart item. |
 | `method` | In `checkout.delivery.methods`: the chosen delivery option, `{ id, name }`; `id` is the service `id` the extension's rate function returned (`shipping-extensions.md`). |
@@ -223,7 +223,7 @@ Every component on the checkout steps changes the cart through `props.cart`, the
 | `updateItem(id, item)` | Changes the line `id`, such as its `quantity`. |
 | `removeItem(id)` | Removes the line `id`. |
 | `setItems(items)` | Replaces every line in one write. |
-| `applyCoupon(code)`, `removeCoupon()` | Applies a code, a gift card's as the gift card and else a coupon's, or removes the coupon. |
+| `applyCoupon(code)`, `removeCoupon()` | Applies a code, a gift card's as the gift card, else a coupon's, else one a discount app takes (`discount-extensions.md`), or removes the coupon. |
 | `applyGiftcard(code)`, `removeGiftcard(id)` | Applies a gift card, or removes the one `id` names in `context.cart.giftcards`. |
 
 - An item takes `product_id`, `variant_id`, `options`, `quantity`, `metadata`, and `id` to name a line. The server sets every price and applies the store's rules: stock, purchase limits, coupon conditions.

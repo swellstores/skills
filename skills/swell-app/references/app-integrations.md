@@ -1,6 +1,6 @@
 # Integration Apps
 
-Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`) or `tax-extensions.md` (for `tax`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior. Files the store's domains serve at `/.well-known/`, which any app can ship, are under ".well-known files" below.
+Read before authoring or debugging any extension. Then load the reference of the extension's type — `payment-extensions.md` (for `payment`), `shipping-extensions.md` (for `shipping`), `tax-extensions.md` (for `tax`) or `discount-extensions.md` (for `discount`) — not the others. Settings, functions, and assets behave like any other Swell app; the only architectural difference is that extension slots let native platform flows dispatch into app-provided behavior. Files the store's domains serve at `/.well-known/`, which any app can ship, are under ".well-known files" below.
 
 ## Binding Model
 
@@ -18,7 +18,7 @@ Detail mode (`swell inspect extensions app.<slug>.<extId>`) adds a `Next steps:`
 
 Non-obvious invariants:
 
-- **`enabled` means what it means on the native settings record.** A shipping carrier with `enabled: false` is not rated; a payment method with `enabled: false` is not listed in checkout and still dispatches for a payment made with it. Tax settings have no `enabled`.
+- **`enabled` means what it means on the native settings record.** A shipping carrier with `enabled: false` is not rated, and a discount app's entry with `enabled: false` is not asked; a payment method with `enabled: false` is not listed in checkout and still dispatches for a payment made with it. Tax settings have no `enabled`.
 - **`missing_required_events` is independent of `status`.** Partial event coverage still reports `activated` — check the field separately.
 - **Use `app.<slug>.<extId>` from list-mode column 1** as the extension identifier. Hex ids from `bound.functions[].id` / `bound.components[].id` are not accepted — extensions are a synthesized resource with no canonical 24-char id.
 - **Non-null `local_diff`** means the deployed manifest differs from local `swell.json` — `swell app push` before debugging dispatch.
@@ -50,20 +50,21 @@ Each extension entry binds into one native flow:
 | `payment` | payment method, gateway, intent, charge, refund | `settings/`, `functions/`, optional `components/` |
 | `shipping` | shipment rating | `settings/`, `functions/`, optional `components/` |
 | `tax` | tax calculation | `settings/`, `functions/` |
+| `discount` | discounts and codes added after promotions and coupons | `settings/`, `functions/` |
 
 Extension fields:
 
 | Field | Required | Applies | Notes |
 |------|------|------|------|
 | `id` | yes | all | Stable extension config id; unique within the app |
-| `type` | yes | all | `payment` \| `shipping` \| `tax` |
+| `type` | yes | all | `payment` \| `shipping` \| `tax` \| `discount` |
 | `name`, `description` | no | all | Admin display; fall back to the app's |
 | `setting` | no | all | Settings-config **name** (not filename) to render. See Settings for the full resolution order |
 | `method` | no | payment | The method id, falling back to `id` (platform formula `if(method, method, id)`): `card` makes the app the card gateway, any other id is the app's own method. `payment-extensions.md`, "Manifest" |
 | `method_icon_src`, `gateway_icon_src`, `gateway_logo_src` | no | payment | Images the dashboard shows for the extension; see below |
 | `carrier_icon_src` | no | shipping | The same, for a shipping extension |
 
-An extension's `method_icon_src`, `gateway_icon_src` or `carrier_icon_src` names an image in `assets/` by its path from the app root, and the dashboard shows it for that extension in its payment or shipping settings in place of the app icon (`logo_src`, else `assets/icon.*`). `gateway_logo_src` is shown with the card method when the app is its gateway. A tax extension shows the app icon.
+An extension's `method_icon_src`, `gateway_icon_src` or `carrier_icon_src` names an image in `assets/` by its path from the app root, and the dashboard shows it for that extension in its payment or shipping settings in place of the app icon (`logo_src`, else `assets/icon.*`). `gateway_logo_src` is shown with the card method when the app is its gateway. A tax or discount extension shows the app icon.
 
 `subscriptions: true` on a payment extension is covered in `payment-extensions.md`. From `@swell/cli` 2.9.33 push warns about any other field: `gateway`, `carrier`, `method_logo_src` and `carrier_logo_src` are declared on the app record but nothing reads them, and a field the app record does not declare does nothing.
 
@@ -100,8 +101,8 @@ Any app can serve files at `/.well-known/<path>`, such as a payment provider's A
 Before authoring:
 
 - Extension `type` and `id`, and the native flow that will select them.
-- Whether a checkout component is needed: a payment method or a delivery option can have one inside it; tax input comes from a placed checkout component.
+- Whether a checkout component is needed: a payment method or a delivery option can have one inside it; tax and discount input comes from a placed checkout component.
 - Which settings are credentials/options.
 - How you'll prove activation: `swell inspect extensions app.<slug>.<extId>` → `action_owner`/`action`.
 
-Then read the type-specific reference: `payment-extensions.md`, `shipping-extensions.md` or `tax-extensions.md`.
+Then read the type-specific reference: `payment-extensions.md`, `shipping-extensions.md`, `tax-extensions.md` or `discount-extensions.md`.
