@@ -63,6 +63,7 @@ Extension fields:
 | `method` | no | payment | The method id, falling back to `id` (platform formula `if(method, method, id)`): `card` makes the app the card gateway, any other id is the app's own method. `payment-extensions.md`, "Manifest" |
 | `method_icon_src`, `gateway_icon_src`, `gateway_logo_src` | no | payment | Images the dashboard shows for the extension; see below |
 | `carrier_icon_src` | no | shipping | The same, for a shipping extension |
+| `product_tax_code` | no | tax | `{ label?, reference_url? }`: the app reads products' `tax_code`, so the dashboard shows the product Tax code field. `tax-extensions.md`, "Product tax codes" |
 
 An extension's `method_icon_src`, `gateway_icon_src` or `carrier_icon_src` names an image in `assets/` by its path from the app root, and the dashboard shows it for that extension in its payment or shipping settings in place of the app icon (`logo_src`, else `assets/icon.*`). `gateway_logo_src` is shown with the card method when the app is its gateway. A tax or discount extension shows the app icon.
 

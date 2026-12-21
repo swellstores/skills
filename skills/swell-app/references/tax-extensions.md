@@ -31,6 +31,25 @@ This excerpt shows the extension fields. Start with the scoped manifest in `app-
 }
 ```
 
+### Product tax codes
+
+A provider that classifies products by a code of its own (a tax code, category or TIC) declares `product_tax_code` on the extension. The dashboard then shows the product's **Tax code** field (the product's `tax_code`) with the app's icon, the `label` and a "Find tax codes" link to `reference_url`. It does so for the tax app chosen in Settings → Taxes, or, while none is chosen, for an installed one that declares it. Without the declaration the field is hidden, except on a product that already has a code and for the AvaTax and TaxJar integrations.
+
+```json
+{
+  "id": "tax-service",
+  "type": "tax",
+  "product_tax_code": {
+    "label": "Tax category",
+    "reference_url": "https://example.com/tax-codes"
+  }
+}
+```
+
+- `label`: the field's label, up to 50 characters; `Tax code` when omitted.
+- `reference_url`: where merchants look up the provider's codes. Only an `http` or `https` URL is saved; any other is refused with `Invalid url`.
+- Cart and order items carry `product_id`, not the code. Read the products' codes with `req.swell.get('/products', { where: { id: { $in: productIds } }, fields: 'tax_code' })`, which needs `read_products` in `permissions`, and send the provider's default for a product without one.
+
 ## Hook Function Contract
 
 `order.taxes` is a platform-owned model hook. Use an explicit `before:`/`after:` phase — a bare event defaults to `after`.
@@ -158,3 +177,4 @@ Common mistakes:
 - Returning tax totals without item-level tax details when downstream flows expect item taxes.
 - Binding `after:order.taxes` expecting to post-process a native result — binding already suppressed it.
 - Assuming dispatch isn't competing — only one tax extension is active at a time.
+- Reading products' `tax_code` without declaring `product_tax_code` — merchants don't see the Tax code field to set the codes.
