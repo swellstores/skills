@@ -17,21 +17,23 @@ Start from a Swell template. It carries the hosting profile, the connection help
 
 | `--frontend` | What it is | Use for |
 | --- | --- | --- |
-| `swell-vinext` | Vinext — the Next.js App Router API on Vite: server and client components, route handlers, server actions | **The default**, for dashboard and storefront apps |
+| `swell-vinext` | Vinext — the Next.js App Router API on Vite: server and client components, route handlers, server actions | **The default for dashboard apps**; a storefront with a lot of React or many account pages |
 | `swell-react` | React + Vite rendered in the browser, plus a small Worker for server endpoints. No server rendering, no router | A dashboard app that is a browser app from end to end |
+| `swell-astro` | Astro, rendered on the server: a small storefront with a product list, product pages, a cart and Swell's checkout | **The default for storefront apps** |
 
 ```bash
-swell create app <id> -t admin --frontend swell-vinext -y   # new app with a frontend; -t storefront for a storefront
-swell create frontend --frontend swell-vinext -y            # add a frontend to the app in the current directory
+swell create app <id> -t admin --frontend swell-vinext -y       # new dashboard app
+swell create app <id> -t storefront --frontend swell-astro -y   # new storefront
+swell create frontend --frontend swell-vinext -y                # add a frontend to the app in the current directory
 ```
 
 Always pass `--frontend` together with `-y`.
 
 The scaffold writes `frontend/`, makes the app root a package workspace that includes it, and sets `"frontend": { "hosting": "managed" }` in `swell.json`. Dependencies install from the app root, so installed packages and their READMEs are in the app root's `node_modules`.
 
-- **The home page is a demonstration.** Replace it and keep the helpers.
+- **The home page of `swell-vinext` and `swell-react` is a demonstration.** Replace it and keep the helpers. `swell-astro` is a working storefront to extend.
 - **Vinext is not the `next` package.** `next/*` imports come from Vinext; do not install `next`. `params` and `searchParams` are promises to `await`. `redirect()`, `notFound()`, `next/link`, `router.refresh()`, route handlers and server actions work as in Next.js. Pages render on each request: response caching, prerendering and image optimization are off.
-- **The other `--frontend` values** (`nextjs`, `astro`, `nuxt`, `react`, `hono`, `angular`) are plain Cloudflare starters with none of this — see "Self-hosting on Cloudflare".
+- **`--self-hosted`** scaffolds the same template for the developer's own Cloudflare account — see "Self-hosting on Cloudflare".
 
 ## How the frontend connects to Swell
 
@@ -44,7 +46,7 @@ There are two clients. The **Storefront client** works on the viewer's own sessi
 The rules that hold for every template and every app type:
 
 - **The context is server-only.** Never expose the full context or its credentials to the browser, or log them. Initialize the browser client with the SDK's public configuration, as the scaffold does. `@swell/apps-sdk` itself is a server library: importing it from browser code fails the build.
-- **Verify once per request, through the scaffold's helper.** The signed context is valid for about a minute, so verifying it again late in a slow request fails. Keep the context and the clients inside the request: no module-level client. For managed hosting, leave the helper file as scaffolded (`lib/swell.ts` in Vinext, `worker/swell.ts` in React). For self-hosting, apply the context-verification options described under "Self-hosting on Cloudflare"; keep the helper's per-request lifecycle.
+- **Verify once per request, through the scaffold's helper.** The signed context is valid for about a minute, so verifying it again late in a slow request fails. Keep the context and the clients inside the request: no module-level client. For managed hosting, leave the helper file as scaffolded (`lib/swell.ts` in Vinext, `worker/swell.ts` in React, `src/middleware.ts` in Astro). For self-hosting, apply the context-verification options described under "Self-hosting on Cloudflare"; keep the helper's per-request lifecycle.
 - **No context and a bad context are different things.** A missing context means the frontend is not connected to Swell. An invalid or expired context is a verification failure — surface the error instead of continuing as a visitor.
 - **The Backend client acts as the app, not as the viewer.** It uses the app's access token, scoped by `swell.json` `permissions`, and returns the same data whoever asks. Every address of the frontend is public, so a page or endpoint that returns Backend data without checking who is asking is open to the internet. Authorize first; let the server choose the endpoint and query, and take from the browser only the inputs the operation needs.
 - **Find out who is viewing from Swell, never from what the browser sends.** Swell identifies two kinds of viewer and each has its own rules: a store user, in `context.storeUser` (`references/frontend-dashboard.md`, "Authorize store users"), and a customer, in the Storefront client's session (`references/frontend-storefront.md`, "Who is viewing"). Everyone else is a visitor. An id in a path, query or body is input anyone can type.
@@ -108,7 +110,7 @@ Deployed managed frontend package <digest>.
 - **The Worker profile is fixed.** Keep `compatibility_date` and `compatibility_flags` in `frontend/wrangler.jsonc` as scaffolded and add no bindings or `vars` to the ones it has; a changed profile is rejected. Node.js built-ins are available as is.
 - **`.well-known` files live in the app root**, in `.well-known/`, and Swell serves them from there (`app-integrations.md`, ".well-known files"); the frontend serves none, and a managed frontend's package leaves out `public/.well-known`. When `frontend/public/.well-known` exists, push warns: `Move frontend/public/.well-known to .well-known in the app root: the app serves it from there.` A `@swell/cli` older than 2.9.57 packs it into the managed frontend, whose deploy then fails with `Invalid managed frontend package: private public asset`.
 - The built package (Worker plus assets) is limited to 8 MiB.
-- Managed hosting supports Vinext and client-side React + Vite. Next.js with OpenNext is refused with a message pointing to self-hosting.
+- Managed hosting supports Vinext, client-side React + Vite and Astro. Next.js with OpenNext is refused with a message pointing to self-hosting.
 
 `swell inspect frontend --app=.` lists the hosting, the framework and the address, and `swell inspect frontend app.<app_id>` shows the deployed package or URL. Neither says whether a deploy finished: the push output above, then opening the frontend, is the confirmation.
 
@@ -123,16 +125,15 @@ Apply the skill's five gates to the requested frontend change. For a new fronten
 
 ## Self-hosting on Cloudflare
 
-The frontend runs as a Worker in the developer's own Cloudflare account. Swell still routes the app's addresses to it and sends the same signed context, so the rules under "How the frontend connects to Swell" apply unchanged. Use it when the user asks for it, and propose it when the app needs what managed hosting refuses: bindings, `vars` or secrets, a different Worker profile, a framework other than Vinext or React + Vite, or a package over 8 MiB. It needs the developer's Cloudflare account, so the choice is theirs. A frontend hosted anywhere else is not an app frontend: Swell does not route to it or send it a context. It is built on the APIs with its own credentials, outside this skill.
+The frontend runs as a Worker in the developer's own Cloudflare account. Swell still routes the app's addresses to it and sends the same signed context, so the rules under "How the frontend connects to Swell" apply unchanged. Use it when the user asks for it, and propose it when the app needs what managed hosting refuses: bindings, `vars` or secrets, a different Worker profile, a framework other than Vinext, React + Vite or Astro, or a package over 8 MiB. It needs the developer's Cloudflare account, so the choice is theirs. A frontend hosted anywhere else is not an app frontend: Swell does not route to it or send it a context. It is built on the APIs with its own credentials, outside this skill.
 
-**Starting self-hosted.** The other `--frontend` values scaffold plain Cloudflare starters into `frontend/` and set `"hosting": "self-hosted"`. No Swell patterns are included: add the SDK — `npm install @swell/apps-sdk swell-js` (2.x; 1.x is the theme SDK, a different API) — and build the helpers the managed scaffolds have.
+**Starting self-hosted.** Add `--self-hosted` to `swell create app` or `swell create frontend`: the same template, with `"hosting": "self-hosted"`. For another framework, create a Cloudflare Workers project in `frontend/` yourself, set `frontend.hosting`, add the SDK — `npm install @swell/apps-sdk swell-js` (2.x; 1.x is the theme SDK, a different API) — and build the helpers the templates have.
 
 **Switching from managed.** Moving a deployed app to self-hosting is a legitimate choice. The scaffold's code stays as it is:
 
 1. Set `"frontend": { "hosting": "self-hosted" }` in `swell.json`. Deleting the block instead is rejected with `Set frontend.hosting to self-hosted explicitly to change hosting.`
-2. Give the Worker its own `name` in `frontend/wrangler.jsonc`. The profile is now the developer's to change.
-3. Run `npm run build` in `frontend/`. For Vinext and React + Vite the CLI runs no build step of its own before deploying, so build before every push that changes the frontend.
-4. Run `swell app push`. The managed build keeps serving until the new address answers; if it does not, the push fails with `Frontend URL check failed; managed frontend remains active`.
+2. Check that the Worker's `name` in `frontend/wrangler.jsonc` is the app's own. Before `@swell/cli` 2.9.62 every scaffold kept the template's name, and apps with the same name deploy over each other in one Cloudflare account. The profile is now the developer's to change.
+3. Run `swell app push`, which builds the frontend and deploys it. The managed build keeps serving until the new address answers; if it does not, the push fails with `Frontend URL check failed; managed frontend remains active`.
 
 Like any other change, the switch reaches other environments and stores with the next version — see `references/app-publishing.md`.
 
