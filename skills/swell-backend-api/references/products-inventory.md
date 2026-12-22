@@ -111,7 +111,7 @@ await swell.put(`/products/${id}`, { $unset: ['sales_channels.my_marketplace'] }
 
 ### Listing the channels
 
-`GET /settings/sales_channels` (`read_settings` for a scoped caller) returns two maps by slug. `channels` has each channel set up in the environment, with its `name` and `mode`. `reserved` has the slugs Swell names itself, set up or not: `online_store`, `tiktok`, `meta`, `google`, `amazon`, `ebay`, `walmart` and `pinterest`. A channel with an `operation` key is switching its mode or resetting. Only Swell writes this record: the merchant sets channels up in the dashboard when connecting a channel app (the `swell-app` skill, `references/channel-apps.md`).
+`GET /settings/sales_channels` (`read_settings` for a scoped caller) returns two maps by slug. `channels` has each channel set up in the environment, with its `name` and `mode`. `reserved` has the slugs Swell names itself, set up or not: `online_store`, `agents` (AI agents), `openai` (ChatGPT), `microsoft`, `tiktok`, `meta`, `google`, `amazon`, `ebay`, `walmart`, `pinterest` and `etsy`. A channel with an `operation` key is switching its mode or resetting. Only Swell writes this record: the merchant sets channels up in the dashboard when connecting a channel app (the `swell-app` skill, `references/channel-apps.md`).
 
 ## Inventory
 
