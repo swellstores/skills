@@ -1,4 +1,4 @@
-# Data sources, app pages and product ratings
+# Data sources, app pages, root files and product ratings
 
 ## Data sources — `storefront.data`
 
@@ -110,6 +110,29 @@ Page types of the app's own, at addresses it owns, rendered in every theme. The 
 - An app can declare up to 20 pages. A newly installed app's pages can take up to a minute to appear.
 - `swell app push` checks `pages` and `product_rating` (Swell CLI 2.9.45+) and refuses one that breaks a rule.
 - Embed blocks count an app page as `content` in their `pages`, and get `page: {type: "app", app, page, params}` there.
+
+## Root files — `storefront.files`
+
+A small text file at the root of the storefront, for services that look for one at a fixed address: `/agents.md`, `/ads.txt`, a verification file. Wave storefronts only.
+
+```json
+{
+  "storefront": {
+    "data": [
+      { "id": "agents", "label": "Agents file", "scope": "store", "from": { "function": "storefront-agents" }, "cache": 300,
+        "sample": { "content": "# Our store" } }
+    ],
+    "files": [{ "path": "/agents.md", "data": "agents" }]
+  }
+}
+```
+
+- `path`: `/` then a file name of letters, digits, `-`, `_` and `.`, ending in `.md`, `.txt`, `.json` or `.xml`, with no folders. At most 10 files per app. HTML and scripts can't be served.
+- `data`: one of the app's sources with scope `store` that a function answers. The function returns `{"content": "…"}`; for a `.json` file, `content` may be any JSON value. No content is a 404, an error a 503, and an answer is at most 32 KB.
+- Taken: `robots.txt`, `llms.txt`, `llms.json`, `sitemap*.xml`, and the `.md` copies of Wave's own pages (`/products.md`, `/index.md`).
+- The file is public and the same for everyone, on a private store too, so put nothing private in it.
+- The theme's own file of the same name (`theme/public/<name>`) is used first, then the app installed first. An app never writes into the theme: uninstalling it takes the file away.
+- Files under `/.well-known/` don't go here: ship them in the app's own `.well-known/` folder.
 
 ## Product ratings — `storefront.product_rating`
 
