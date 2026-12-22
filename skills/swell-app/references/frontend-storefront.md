@@ -26,6 +26,8 @@ The scaffold sets `type: "storefront"` and `frontend.hosting: "managed"`. Config
 
 Run `swell app push` once before the first preview: it installs the app in the test environment, Swell creates a storefront for it, and the push prints the storefront's address with `--preview` after the storefront id. The same storefront answers with and without that suffix. The scaffold's demo page is what goes up; that is fine in the test environment.
 
+**A store with no products yet** leaves nothing to list or put in a cart. If the user asked for sample products or agrees to them, add them in the test environment with the `swell-backend-api` skill, `references/sample-products.md`.
+
 The scaffold's README and demo page are written for every app type. Their `--store-user` advice does not apply here: the flag is refused for storefront apps.
 
 ## The storefront

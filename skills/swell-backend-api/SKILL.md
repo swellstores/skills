@@ -106,6 +106,8 @@ Read `references/products-inventory.md` before scripting products, variants or i
 
 **A plain `GET /products` returns every product, including inactive ones and ones the merchant took out of the Online Store.** A storefront rendered with a secret key reads `{ $sales_channel: { online_store: true } }`, and a marketplace feed reads `{ $sales_channel: { channel: '<slug>' } }`. Never work a channel's catalog out from the stored `sales_channels` field. The same reference has the rules, under "Sales channels".
 
+Read `references/sample-products.md` before adding sample products to an empty store. It has a ready set of eight, added with one command.
+
 Read `references/accounts.md` before scripting accounts: deleting an account with history is refused.
 
 Read `references/promotions-discounts.md` before scripting coupons, promotions, gift cards or purchase links: a cart or an order written through this API gets no promotions unless the write asks for them.

@@ -1,0 +1,285 @@
+[
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "canvas-tote",
+      "name": "Canvas Tote",
+      "price": 24,
+      "description": "<p>A heavy cotton tote with a flat base and long handles.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "tote.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzOTgiIHJ4PSIxMTAiIHJ5PSI3IiBmaWxsPSIjMWMxYzFiIiBvcGFjaXR5PSIuMDciLz4KICA8cGF0aCBkPSJNMTUwIDIzMnYtODJhNTAgNTAgMCAwIDEgMTAwIDB2ODIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhjN2E1YiIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTEwOCAyMDZoMTg0bDEwIDE3MmExMiAxMiAwIDAgMS0xMiAxM0gxMTBhMTIgMTIgMCAwIDEtMTItMTN6IiBmaWxsPSIjZDljY2IxIi8+CiAgPHBhdGggZD0iTTI2NCAyMjZoMjkuMmw4LjggMTUyYTEyIDEyIDAgMCAxLTEyIDEzaC0yMHoiIGZpbGw9IiNjZGJmOWYiLz4KICA8cGF0aCBkPSJNMTA4IDIwNmgxODRsMS4yIDIwSDEwNi44eiIgZmlsbD0iI2M0YjU5NCIvPgogIDxwYXRoIGQ9Ik0xNDQuNSAyMDZoMTF2MzhhMiAyIDAgMCAxLTIgMmgtN2EyIDIgMCAwIDEtMi0yek0yNDQuNSAyMDZoMTF2MzhhMiAyIDAgMCAxLTIgMmgtN2EyIDIgMCAwIDEtMi0yeiIgZmlsbD0iIzhjN2E1YiIvPgogIDxwYXRoIGQ9Ik0xNDcuNSAyMzBoNU0yNDcuNSAyMzBoNSIgc3Ryb2tlPSIjYjNhMjdmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4="
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "enamel-camp-mug",
+      "name": "Enamel Camp Mug",
+      "price": 16,
+      "description": "<p>A 350 ml steel mug with a speckled enamel coat.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "mug.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIxOTAiIGN5PSIzODQiIHJ4PSI5NiIgcnk9IjciIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxwYXRoIGQ9Ik0yNDYgMjQ0aDE4YTM2IDM2IDAgMCAxIDAgNzJoLTE4IiBmaWxsPSJub25lIiBzdHJva2U9IiMzZjVmOGEiIHN0cm9rZS13aWR0aD0iMjAiLz4KICA8cGF0aCBkPSJNMTAyIDIxOGgxNTZ2MTI0YTMyIDMyIDAgMCAxLTMyIDMyaC05MmEzMiAzMiAwIDAgMS0zMi0zMnoiIGZpbGw9IiMzZjVmOGEiLz4KICA8cmVjdCB4PSIxMTgiIHk9IjIzOCIgd2lkdGg9IjE0IiBoZWlnaHQ9IjExMiIgcng9IjciIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4xIi8+CiAgPHJlY3QgeD0iOTYiIHk9IjIwNCIgd2lkdGg9IjE2OCIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjMjYzYTU3Ii8+CiAgPGcgZmlsbD0iI2U4ZWRmMyIgb3BhY2l0eT0iLjg1Ij4KICAgIDxjaXJjbGUgY3g9IjE0NiIgY3k9IjI2MiIgcj0iMyIvPjxjaXJjbGUgY3g9IjE4MiIgY3k9IjMwNiIgcj0iMyIvPjxjaXJjbGUgY3g9IjIyMiIgY3k9IjI1MiIgcj0iMyIvPgogICAgPGNpcmNsZSBjeD0iMjM2IiBjeT0iMzMwIiByPSIzIi8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iMzQyIiByPSIzIi8+PGNpcmNsZSBjeD0iMjAwIiBjeT0iMjgyIiByPSIzIi8+CiAgICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIzMDAiIHI9IjIuNCIvPjxjaXJjbGUgY3g9IjI0NCIgY3k9IjI5MiIgcj0iMi40Ii8+PGNpcmNsZSBjeD0iMjA4IiBjeT0iMzUyIiByPSIyLjQiLz4KICA8L2c+Cjwvc3ZnPg=="
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "field-notebook",
+      "name": "Field Notebook",
+      "price": 12.5,
+      "description": "<p>A pocket notebook, 48 dotted pages, stitched spine.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "notebook.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDQiIGN5PSIzNzQiIHJ4PSI5MCIgcnk9IjciIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxyZWN0IHg9IjEzNiIgeT0iMTM0IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjIyOCIgcng9IjUiIGZpbGw9IiNlZmU2ZDQiLz4KICA8cmVjdCB4PSIxMjQiIHk9IjEyNiIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIyMzYiIHJ4PSI4IiBmaWxsPSIjYzRhNTdhIi8+CiAgPHBhdGggZD0iTTEzMiAxMjZoMTZ2MjM2aC0xNmE4IDggMCAwIDEtOC04VjEzNGE4IDggMCAwIDEgOC04eiIgZmlsbD0iI2EzODM1YSIvPgogIDxyZWN0IHg9IjI1NCIgeT0iMTI2IiB3aWR0aD0iOSIgaGVpZ2h0PSIyMzYiIGZpbGw9IiM0ZjNlMmMiLz4KICA8cmVjdCB4PSIxNjgiIHk9IjE2OCIgd2lkdGg9IjcwIiBoZWlnaHQ9IjQwIiByeD0iMyIgZmlsbD0iI2VmZTZkNCIvPgogIDxwYXRoIGQ9Ik0xNzggMTgyaDUwTTE3OCAxOTRoMzIiIHN0cm9rZT0iI2EzODM1YSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+"
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "wool-beanie",
+      "name": "Wool Beanie",
+      "price": 28,
+      "description": "<p>A ribbed merino beanie, one size.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "sale": true,
+      "sale_price": 22,
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "beanie.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzNzQiIHJ4PSIxMDYiIHJ5PSI3IiBmaWxsPSIjMWMxYzFiIiBvcGFjaXR5PSIuMDciLz4KICA8Y2lyY2xlIGN4PSIyMDAiIGN5PSIxNjAiIHI9IjI2IiBmaWxsPSIjY2Y3MjQ1Ii8+CiAgPHBhdGggZD0iTTE5MCAxNDZhMTAgMTAgMCAwIDEgMTItNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTA4YzYyIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMTYgMzEyYzAtNzggMzYtMTI4IDg0LTEyOHM4NCA1MCA4NCAxMjh6IiBmaWxsPSIjYjY1NTJjIi8+CiAgPHBhdGggZD0iTTIwMCAxOTJ2MTE0TTE3MCAxOThjLTYgMzAtOSA3MC0xMCAxMDhNMjMwIDE5OGM2IDMwIDkgNzAgMTAgMTA4TTE0NyAyMTZjLTggMjYtMTMgNTgtMTUgOTBNMjUzIDIxNmM4IDI2IDEzIDU4IDE1IDkwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhMjRhMjUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iMTA0IiB5PSIyOTgiIHdpZHRoPSIxOTIiIGhlaWdodD0iNjIiIHJ4PSIxNiIgZmlsbD0iIzk2NDMxZiIvPgogIDxwYXRoIGQ9Ik0xMjQgMzEwdjM4TTE0MCAzMTB2MzhNMTU2IDMxMHYzOE0xNzIgMzEwdjM4TTE4OCAzMTB2MzhNMjA0IDMxMHYzOE0yMjAgMzEwdjM4TTIzNiAzMTB2MzhNMjUyIDMxMHYzOE0yNjggMzEwdjM4IiBzdHJva2U9IiNhODRkMjUiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPg=="
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "brass-keyring",
+      "name": "Brass Keyring",
+      "price": 9,
+      "description": "<p>A solid brass loop that takes five keys.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "keyring.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzODgiIHJ4PSI1NCIgcnk9IjYiIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjE4MCIgcj0iNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2I4OTIzYSIgc3Ryb2tlLXdpZHRoPSIxMCIvPgogIDxwYXRoIGQ9Ik0xNjYuMSAxNDYuMUE0OCA0OCAwIDAgMSAyMTYuNCAxMzQuOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZGNiYzZjIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjI0MSIgcj0iMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzljN2EyYiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPHJlY3QgeD0iMTcwIiB5PSIyNTAiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMjQiIHJ4PSIzMCIgZmlsbD0iIzZiNGEzMiIvPgogIDxyZWN0IHg9IjE3OCIgeT0iMjU4IiB3aWR0aD0iNDQiIGhlaWdodD0iMTA4IiByeD0iMjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhkNmE0YSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI1IDUiLz4KICA8Y2lyY2xlIGN4PSIyMDAiIGN5PSIyODAiIHI9IjYiIGZpbGw9IiNiODkyM2EiLz4KPC9zdmc+"
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "linen-apron",
+      "name": "Linen Apron",
+      "price": 42,
+      "description": "<p>A washed linen apron with a chest pocket and cross straps.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "apron.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSI0MDIiIHJ4PSIxMDQiIHJ5PSI3IiBmaWxsPSIjMWMxYzFiIiBvcGFjaXR5PSIuMDciLz4KICA8cGF0aCBkPSJNMTcwIDE1NmMwLTU4IDYwLTU4IDYwIDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhlODI2YSIgc3Ryb2tlLXdpZHRoPSI3Ii8+CiAgPHBhdGggZD0iTTEwMCAyNTBjLTE2IDQtMjggMTYtMzQgMzRNMzAwIDI1MGMxNiA0IDI4IDE2IDM0IDM0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ZTgyNmEiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2NiAxNTJoNjhsOCA2OGMyMiA2IDQ2IDE2IDU4IDI2djEzOGExMiAxMiAwIDAgMS0xMiAxMkgxMTJhMTIgMTIgMCAwIDEtMTItMTJWMjQ2YzEyLTEwIDM2LTIwIDU4LTI2eiIgZmlsbD0iI2NkYzJhYiIvPgogIDxwYXRoIGQ9Ik0xNzIgMTY2aDU2IiBzdHJva2U9IiNiM2E3OGQiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iNiA1Ii8+CiAgPHJlY3QgeD0iMTU0IiB5PSIyOTQiIHdpZHRoPSI5MiIgaGVpZ2h0PSI2MiIgcng9IjgiIGZpbGw9IiNiOWFkOTMiLz4KICA8cGF0aCBkPSJNMjAwIDI5NnY1OCIgc3Ryb2tlPSIjYTY5YTgwIiBzdHJva2Utd2lkdGg9IjIiLz4KPC9zdmc+"
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "trail-tee",
+      "name": "Trail Tee",
+      "price": 32,
+      "description": "<p>A midweight cotton tee for long days outside. It is washed after dyeing, so it keeps its shape and color, and the ribbed collar stays flat.</p><ul><li>180 g/m² organic cotton</li><li>Garment dyed</li><li>Fits true to size</li></ul>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "options": [
+        {
+          "name": "Size",
+          "required": true,
+          "variant": true,
+          "values": [
+            {
+              "name": "S"
+            },
+            {
+              "name": "M"
+            },
+            {
+              "name": "L"
+            },
+            {
+              "name": "XL"
+            }
+          ]
+        },
+        {
+          "name": "Color",
+          "required": true,
+          "variant": true,
+          "values": [
+            {
+              "name": "Moss"
+            },
+            {
+              "name": "Slate"
+            },
+            {
+              "name": "Clay"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "tee.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzODQiIHJ4PSI5MiIgcnk9IjciIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDQpIHNjYWxlKDIpIj4KICAgIDxwYXRoIGQ9Ik03MiA0NiAzNCA2NmwxMiAyOCAxOC04djcwYTYgNiAwIDAgMCA2IDZoNjBhNiA2IDAgMCAwIDYtNlY4NmwxOCA4IDEyLTI4LTM4LTIwYy00IDExLTE0IDE2LTI4IDE2cy0yNC01LTI4LTE2eiIgZmlsbD0iIzdkOTA3MiIvPgogICAgPHBhdGggZD0iTTcyIDQ2YzQgMTEgMTQgMTYgMjggMTZzMjQtNSAyOC0xNmMtOCAzLTE4IDQuNS0yOCA0LjVTODAgNDkgNzIgNDZ6IiBmaWxsPSIjNWY3MDU1Ii8+CiAgICA8cGF0aCBkPSJNNzIgNDZjNCAxMSAxNCAxNiAyOCAxNnMyNC01IDI4LTE2IiBmaWxsPSJub25lIiBzdHJva2U9IiM2YTdjNjAiIHN0cm9rZS13aWR0aD0iNSIvPgogICAgPHBhdGggZD0iTTM4LjYgNjRsMTIgMjhNMTYxLjQgNjRsLTEyIDI4TTY0IDE1NWg3MiIgc3Ryb2tlPSIjNmM3ZjYyIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjIuNSAyIi8+CiAgPC9nPgo8L3N2Zz4="
+            }
+          }
+        },
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "tee-back.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzODQiIHJ4PSI5MiIgcnk9IjciIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDQpIHNjYWxlKDIpIj4KICAgIDxwYXRoIGQ9Ik03MiA0NiAzNCA2NmwxMiAyOCAxOC04djcwYTYgNiAwIDAgMCA2IDZoNjBhNiA2IDAgMCAwIDYtNlY4NmwxOCA4IDEyLTI4LTM4LTIwYy00IDUtMTQgOC0yOCA4cy0yNC0zLTI4LTh6IiBmaWxsPSIjN2Q5MDcyIi8+CiAgICA8cGF0aCBkPSJNNzIgNDZjNCA1IDE0IDggMjggOHMyNC0zIDI4LTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZhN2M2MCIgc3Ryb2tlLXdpZHRoPSI1Ii8+CiAgICA8cmVjdCB4PSI5NiIgeT0iNTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjUiIHJ4PSIxIiBmaWxsPSIjZTllNGQ2Ii8+CiAgICA8cGF0aCBkPSJNMzguNiA2NGwxMiAyOE0xNjEuNCA2NGwtMTIgMjhNNjQgMTU1aDcyIiBzdHJva2U9IiM2YzdmNjIiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMi41IDIiLz4KICA8L2c+Cjwvc3ZnPg=="
+            }
+          }
+        },
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "tee-collar.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MDAgNTAwIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjUwMCIgZmlsbD0iIzdkOTA3MiIvPgogIDxwYXRoIGQ9Ik0tNDAgNDBDNjAgMzMwIDM0MCAzMzAgNDQwIDQwVi0xMEgtNDB6IiBmaWxsPSIjNmI3YzYxIi8+CiAgPHBhdGggZD0iTS00MCA0MEM2MCAzMzAgMzQwIDMzMCA0NDAgNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzc0ODc2YSIgc3Ryb2tlLXdpZHRoPSI1NiIvPgogIDxwYXRoIGQ9Ik0tNDAgNDBDNjAgMzMwIDM0MCAzMzAgNDQwIDQwIiBmaWxsPSJub25lIiBzdHJva2U9IiM2YTdjNjAiIHN0cm9rZS13aWR0aD0iNTAiIHN0cm9rZS1kYXNoYXJyYXk9IjMgOSIvPgogIDxwYXRoIGQ9Ik0tNDAgODRDNjAgMzc0IDM0MCAzNzQgNDQwIDg0TS00MCA5NkM2MCAzODYgMzQwIDM4NiA0NDAgOTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk3YTk4YyIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjEwIDciLz4KPC9zdmc+"
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  },
+  {
+    "method": "post",
+    "url": "/products",
+    "data": {
+      "slug": "harbor-hoodie",
+      "name": "Harbor Hoodie",
+      "price": 68,
+      "description": "<p>A brushed fleece hoodie with a lined hood.</p>",
+      "active": true,
+      "tags": [
+        "sample"
+      ],
+      "options": [
+        {
+          "name": "Size",
+          "required": true,
+          "variant": true,
+          "values": [
+            {
+              "name": "S"
+            },
+            {
+              "name": "M"
+            },
+            {
+              "name": "L"
+            }
+          ]
+        }
+      ],
+      "images": [
+        {
+          "file": {
+            "content_type": "image/svg+xml",
+            "filename": "hoodie.svg",
+            "data": {
+              "$base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwIDk1IDMyMCAzMjAiPgogIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIzNzYiIHJ4PSI5MiIgcnk9IjciIGZpbGw9IiMxYzFjMWIiIG9wYWNpdHk9Ii4wNyIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMzYpIHNjYWxlKDIpIj4KICAgIDxwYXRoIGQ9Ik03MiA2MCA0MCA3NiAyOCAxNTBsMjAgNCAxNC01MHY1MmE2IDYgMCAwIDAgNiA2aDY0YTYgNiAwIDAgMCA2LTZ2LTUybDE0IDUwIDIwLTQtMTItNzQtMzItMTZ6IiBmaWxsPSIjNDQ1NDZhIi8+CiAgICA8cGF0aCBkPSJNMjkuMyAxNDJsMjAuOSA0LTIuMiA4LTIwLTR6TTE3MC43IDE0MmwtMjAuOSA0IDIuMiA4IDIwLTR6TTYyIDE1MGg3NnY2YTYgNiAwIDAgMS02IDZINjhhNiA2IDAgMCAxLTYtNnoiIGZpbGw9IiMzYTQ4NWMiLz4KICAgIDxwYXRoIGQ9Ik03MiA2MmMtMi0zNCA1OC0zNCA1NiAwLTggMTItMTggMTgtMjggMThzLTIwLTYtMjgtMTh6IiBmaWxsPSIjMzIzZjUxIi8+CiAgICA8cGF0aCBkPSJNODMgNjJjMC0xOSAzNC0xOSAzNCAwLTUgNy0xMSAxMC0xNyAxMHMtMTItMy0xNy0xMHoiIGZpbGw9IiMyNTJmM2QiLz4KICAgIDxwYXRoIGQ9Ik04MCAxMjJoNDBsOCAyNEg3MnoiIGZpbGw9IiMzYTQ4NWMiLz4KICAgIDxwYXRoIGQ9Ik05MyA3OHYyMk0xMDcgNzh2MjIiIHN0cm9rZT0iI2Q1ZGFlMSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwvZz4KPC9zdmc+"
+            }
+          }
+        }
+      ],
+      "$notify": false
+    }
+  }
+]
