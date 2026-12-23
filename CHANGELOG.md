@@ -13,6 +13,7 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 - `swell-app` and `swell-backend-api`: the reserved sales channel slugs now include `openai`, `microsoft`, `etsy` and the built-in `agents`, in `references/channel-apps.md` and `references/products-inventory.md`.
+- `swell-frontend-api`: install `@swell/apps-sdk` without the `next` tag, in `references/clients-sessions.md`. `next` is still 2.0.0, older than `latest`.
 
 ## [1.0.0] - 2026-12-17
 
