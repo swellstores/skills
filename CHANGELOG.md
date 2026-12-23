@@ -14,6 +14,9 @@ versioning follows [SemVer](https://semver.org/).
 ### Changed
 - `swell-app`: `swell-astro` is the default template for storefront apps, and `--self-hosted` scaffolds any template for the developer's own Cloudflare account, in `references/frontend.md`, `references/frontend-storefront.md` and `SKILL.md`. The plain framework starters (`nextjs`, `astro`, `nuxt`, `react`, `hono`, `angular`) are gone. Corrected: `swell app push` builds a self-hosted frontend itself. Needs `@swell/cli` 2.9.62.
 
+### Fixed
+- `swell-app` and `swell-backend-api`: the reserved sales channel slugs now include `openai`, `microsoft`, `etsy` and the built-in `agents`, in `references/channel-apps.md` and `references/products-inventory.md`.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added
