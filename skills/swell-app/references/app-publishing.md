@@ -25,6 +25,7 @@ swell app install -v 1.0.0 -s other-store-id -e live
 - Installs the requested version (default: latest). Pass both `-s` and `-e` for an unattended install. Otherwise the CLI prompts for the target, with live as the default environment.
 - The command installs the app the current store owns. If another app holds its ID in the target environment, installation stops with `[APP_ID_IN_USE]` (see "One app per ID in a store environment").
 - The developing store's own test environment is not a valid target — that is where the source app already lives. Installing into the developing store's live environment, or any environment of another logged-in store, is the supported path.
+- Installing a `storefront` app creates no storefront: the merchant makes it in the dashboard (`references/frontend-storefront.md`, "The storefront").
 - An installed app gets its own API keys per store environment and starts with **empty settings values** — defaults from `./settings/` files do not carry over as saved values. Configure the app's settings in the target store after installing.
 
 ## Updating and uninstalling
