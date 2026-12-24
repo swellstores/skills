@@ -14,12 +14,12 @@ The store's own site, written in code: the `frontend/` of a `storefront` app. Sw
 
 **There is no visual editor.** The dashboard's theme editor works on themes. In a code-based storefront, layout and content change in code and ship with a push.
 
-**Template.** Use `swell-vinext`. Product and category pages render on the server, so they arrive complete for shoppers and search engines, and the same server code can read the shopper's cart. `swell-react` renders in the browser only and is meant for dashboard apps.
+**Template.** Use `swell-astro`: a working storefront with a product list, product pages, a cart and Swell's checkout, and little code to change. Use `swell-vinext` when the storefront needs a lot of React. Both render pages on the server, so they arrive complete for shoppers and search engines, and the same server code can read the shopper's cart. `swell-react` renders in the browser only and is meant for dashboard apps.
 
 ## Set up
 
 ```bash
-swell create app <id> -t storefront --frontend swell-vinext -y
+swell create app <id> -t storefront --frontend swell-astro -y
 ```
 
 The scaffold sets `type: "storefront"` and `frontend.hosting: "managed"`. Configure `permissions` for the Backend operations the app actually uses before deployment — see `references/permissions.md`, including the case where no scopes are needed. The scaffold's `all` grants full store access; using only the Storefront client does not remove those Backend credentials.
@@ -54,7 +54,9 @@ Every request to the storefront comes from a shopper: a visitor, or a customer o
 
 ## Adapt the starter
 
-The scaffold's home page is a demonstration of three patterns. A storefront keeps the helpers, copies from two of the patterns and deletes the demonstration:
+`swell-astro` is a storefront already: `frontend/README.md` says what each file does. This reference names the files and helpers of `swell-vinext`; in Astro, `getStorefront()` is `Astro.locals.storefront`.
+
+Its home page is a demonstration of three patterns. A storefront keeps the helpers, copies from two of the patterns and deletes the demonstration:
 
 | Scaffold file | In a storefront |
 | --- | --- |
