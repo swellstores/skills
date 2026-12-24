@@ -16,6 +16,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 - `swell-app` and `swell-backend-api`: the reserved sales channel slugs now include `openai`, `microsoft`, `etsy` and the built-in `agents`, in `references/channel-apps.md` and `references/products-inventory.md`.
+- `swell-frontend-api`: install `@swell/apps-sdk` without the `next` tag, in `references/clients-sessions.md`. `next` is still 2.0.0, older than `latest`.
+- `swell-app`: `swell app install` creates no storefront for a `storefront` app; only the first `swell app push` does, in the test environment. In live the merchant creates it in the dashboard. In `references/frontend-storefront.md`, "The storefront", and `references/app-publishing.md`.
 
 ## [1.0.0] - 2026-12-17
 

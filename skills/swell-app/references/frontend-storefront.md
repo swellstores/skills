@@ -32,8 +32,9 @@ The scaffold's README and demo page are written for every app type. Their `--sto
 
 A storefront is a record in the store: it has a name and an address, and it is served by one app at one version. The app is the code; the storefront is where that code is live.
 
-- **Created for you.** Installing a `storefront` app creates its first storefront in that environment. The merchant can add more storefronts on the same app from the Storefronts page of the dashboard.
-- **Per environment.** The storefront that `swell app push` updates lives in the test environment. The live environment gets its own when a version of the app is installed there — see `references/app-publishing.md`.
+- **Created for you on a push only.** The first `swell app push` of a `storefront` app installs it in the store's test environment and creates its storefront there; later pushes update that one.
+- **Made by hand in the live environment, and in other stores.** `swell app install` installs a version of the app there (`references/app-publishing.md`) but creates no storefront. Tell the merchant to create one with the app in that environment's dashboard, under **Online Store › Storefronts › New storefront**, and publish it. Installing a later version updates that storefront.
+- **More than one.** The merchant can add more storefronts on the same app from the Storefronts page of the dashboard.
 - **Its address.** In the test environment a storefront answers at `https://<storeId>--<storefrontId>.swell.store`. In the live environment the store's primary storefront answers at `https://<storeId>.swell.store` and on the merchant's domain, and any other storefront at an address with its own id. Which storefront is primary and which domain it uses are the merchant's settings in the dashboard, not something the app declares.
 - **Give people the storefront's address.** The same build also answers at the app address every frontend has, `https://<storeId>--<installedAppId>--app.swell.store`, but that is not the storefront: domains, the primary setting and the storefront's version do not apply there. The dashboard lists the storefront under Storefronts.
 - **It follows the installed version.** A storefront serves the version of the app installed in its environment, unless the merchant selects another version for that storefront in the dashboard.
