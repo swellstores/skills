@@ -29,6 +29,17 @@ For app model targets, use the FQN: `"model": "apps/<app_id>/vendors"`. For chil
 
 Link fields declared in a standard-model extension expand via `?expand=$app.<app_id>.<field>`. Link resolution sees both your app's fields and the parent record's native fields (app fields win on name collisions) — but inside an app link's `key` or `params`, `id` always refers to the **parent record's** id, so key links off a dedicated app field (e.g. `channel_id`), never `id`.
 
+## Uniqueness
+
+`"unique": true` allows a value once in the collection. A field name, or a list of them, scopes it: `"unique": "order_id"` on `type` allows each `type` once per order, and `"unique": ["account_id", "type"]` allows a value once per account and type. This is the simplest guard against an event that arrives twice: give the record the event creates a scoped unique field, and treat the refused second write (error code `UNIQUE` on that field) as done.
+
+```json
+{
+  "order_id": { "type": "objectid", "required": true },
+  "type": { "type": "string", "enum": ["earned", "spent"], "required": true, "unique": "order_id" }
+}
+```
+
 ## Events
 
 Events enable function, webhook and notification triggers on record changes and are declared in the model JSON.

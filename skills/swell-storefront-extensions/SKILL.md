@@ -27,6 +27,8 @@ Each storefront app decides which extensions it supports; Wave and Proxima are s
 | Whole pages at addresses the app owns, rendered in every theme: `/courses`, `/trade-in`, `/stores`, and pages with an address parameter (`/courses/<course>`): see `references/data-and-pages.md` | App pages | No |
 | Stars and recent reviews on product cards and product pages in every theme | Product rating | No |
 
+None of these changes what a cart costs. An app whose customers **spend** something at checkout, such as loyalty points or a balance the app keeps, also needs a discount extension, which takes the amount off, and a checkout component, where the shopper chooses to use it: the `swell-app` skill's `references/discount-extensions.md` ("Spending a balance") and `references/checkout-components.md`.
+
 A theme section reads data with an `app_data` field, posts forms with `AppAction` and places blocks with `AppEmbed`; merchants can also place blocks themselves in Wave's **Add section › Apps**, and Wave's agent can place them. Wave's core App form section (`app_form`) shows an action's fields with no theme code: the merchant picks the form in the editor (`references/actions.md`, "The App form"). Wave's AI agent builds pages with the installed apps' actions and data sources, and never fakes a form or feature no installed app offers. A theme whose pages are built around the app names it in `theme.apps` as a **required app**: see the `swell-themes` skill, `references/wave.md`, "Required apps".
 
 ## Declare
@@ -61,7 +63,8 @@ export const config: SwellConfig = {
 };
 
 export async function post(req: SwellRequest) {
-  const body = req.body ?? {};                 // read req.body: in req.data, query keys can override it
+  // read req.body, not req.data, where query keys can override it; it is a string when the body isn't JSON
+  const body: SwellData = typeof req.body === 'string' ? {} : req.body;
   // body: { bridge: 1, kind: 'data' | 'action', id, page?, input?, cart_id?, locale, currency, storefront_id }
   const accountId = req.session?.account_id;   // the signed-in shopper, from the session only
   // …

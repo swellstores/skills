@@ -9,6 +9,7 @@ Each settings file is a section of the app's settings page: `label` (heading), `
 - **The group key is the filename.** Settings returned by `settings()` are namespaced under it: `settings/new-section.json` is read as `settings['new-section'].<field>`. A `_` in the name deploys as a dash, and push warns about it.
 - **`field_group` does not introduce nesting** — its child fields are flattened to the parent level.
 - **Select-style fields require `options` entries as `{ "value": …, "label": … }` objects** — bare strings fail validation.
+- **A `default` is not a saved value.** It fills the field in the dashboard, but `settings()` and a component's `props.settings` don't have the field until the merchant saves the section. Repeat the default in the code that reads it: `settings.points?.point_value ?? 0.01`.
 - **One record per app.** An app's settings files collapse to one platform record at push time. Inspect it with `swell inspect settings --app=.`. To set values for a test without the dashboard, write them to the same record: `swell api put '/settings/<app_id>' --body '{"<group>":{"<field>":"…"}}'`.
 - **Saved values do not travel with the app.** An app installed in another store or environment starts with empty settings values — see `references/app-publishing.md`.
 

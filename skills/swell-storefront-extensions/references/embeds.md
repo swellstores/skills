@@ -252,6 +252,35 @@ export default function GiftCardForm({ params, context, fetch }: ComponentProps)
 
 The block declares its `props` in `swell.json`; the component gets their values as `params`, the storefront and the theme tokens in `context` (`context.tokens`), and calls the app with `fetch`, which carries a storefront component token. When the storefront passes it (`@swell/apps-sdk` 2.2.5+ hosts), `context.page` is the same as a script block's `page`; handle it being absent. The fallback stays under the frame until the component reports ready, then the storefront hides it. An app whose blocks are all component blocks needs no `script`. Components are the `swell-app` skill's `references/components.md`.
 
+- **It needs no frontend.** `props.fetch('/functions/<app_id>/<name>')` calls the app's own route functions, and they need no `route.public`: Swell verifies the component's token and gives the function `req.swellContext` with `surface: 'storefront'` and the signed-in shopper's `accountId`. Leave the route non-public, so nothing but the app's components and secret keys can call it. The shopper's browser holds the token, so check the input and whose record it is, as for any public call.
+- **`props.settings` holds the app's public settings** as the merchant saved them. A field that was never saved is missing, even when it declares a `default`: give each one the same fallback in the code.
+- **`context.tokens` has the theme values of a script block without their prefix**: `color-text`, `color-muted`, `color-background`, `color-surface`, `color-accent`, `color-on-accent`, `color-border`, `font-body`, `font-heading`, `radius`, `space`. A token the storefront doesn't set is missing. They aren't CSS variables in the frame, and the UI kit doesn't read them: a storefront passes the kit no configuration, so its elements keep their default look until the component sets the kit's variables. `components/lib/use-theme.ts`:
+
+```typescript
+import { useLayoutEffect } from 'preact/hooks';
+
+// The kit's variable for each theme value
+const KIT_VARIABLES: Record<string, string> = {
+  'color-text': '--swell-color-foreground',
+  'color-background': '--swell-color-background',
+  'color-accent': '--swell-color-accent',
+  'color-on-accent': '--swell-button-color-foreground',
+  'color-border': '--swell-field-color-border',
+  'font-body': '--swell-font-family',
+  radius: '--swell-border-radius',
+};
+
+export function useTheme(tokens: Record<string, string> = {}) {
+  useLayoutEffect(() => {
+    for (const [token, variable] of Object.entries(KIT_VARIABLES)) {
+      if (tokens[token]) document.documentElement.style.setProperty(variable, tokens[token]);
+    }
+  }, [tokens]);
+}
+```
+
+  Call `useTheme(context.tokens)` in the component. The frame doesn't have the page's web fonts: `font-body` falls back to a system font unless the component loads the font.
+
 ## Calling the app
 
 **Never keep a list of allowed origins.** Merchants add storefronts, preview hosts and custom domains at any time, and an origin list refuses each new one. Swell tells the app which store and storefront a request came from.
@@ -282,7 +311,7 @@ Run `swell app dev --blocks` (`@swell/cli` 2.9.58) after changing a block's scri
 | Calls only its app and declared origins (`csp`) | A Content Security Policy violation | Add the origin to `connect` or `img`, or call through the app |
 | Renders for every allowed value (`renders`) | `mount` threw, the script registered no block with that id, or a component block didn't load, often because it can't compile (run `npm ci` first) | Handle empty and edge props; install dependencies |
 | Uses hidden when it has nothing to show (`hidden`) | The block shows nothing without `hidden`, or sets `hidden` and still takes room | Set `hidden` on the element when there's nothing to show |
-| Uses the theme tokens (`theme`) | It looks the same in light and dark themes | Style with the `--swell-*` tokens |
+| Uses the theme tokens (`theme`) | It looks the same in light and dark themes | Style with the `--swell-*` tokens; in a component block, with `context.tokens` |
 | Mounts and cleans up in a cart drawer (`drawer`) | No mount in the drawer, the wrong number of mounts or cleanups, or a frame left behind | Register with `SwellAppBlocks` and return a cleanup |
 | Backend checks the Swell context (`backend-context`) | The app's backend answered a request without a Swell-Context | Verify the context on every block endpoint. Skipped until a block calls its backend: click one on the page, then Run again |
 | Script is small (`script-size`) | Over 150 KB gzipped (a warning over 50 KB) | Load heavy parts when the shopper interacts |
