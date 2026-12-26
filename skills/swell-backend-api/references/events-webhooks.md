@@ -28,7 +28,7 @@ A change to a record is recorded as an event in `/events`, a collection that is 
 | --- | --- |
 | `created`, `deleted` | The whole record |
 | `updated` | `id` and the fields that changed, nothing else. On a child record `parent_id` is absent |
-| Any other, such as `order.submitted` or `payment.succeeded` | The record's `id` only. A few add a value or two: `order.paid` has `payment_id`, `product.stock_adjusted` has `stock_level` and `prev_stock_level`. An app's event carries the `fields` its declaration lists |
+| Any other, such as `order.submitted` (also recorded for a new draft: read the order and test `draft`) or `payment.succeeded` | The record's `id` only. A few add a value or two: `order.paid` has `payment_id`, `product.stock_adjusted` has `stock_level` and `prev_stock_level`. An app's event carries the `fields` its declaration lists |
 | `transaction.committed` | The operations of the transaction: `references/writes.md` |
 
 An event is a notice that something changed, not the record. Read the record by `data.id` before acting on anything the event does not carry.
