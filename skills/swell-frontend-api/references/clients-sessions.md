@@ -8,7 +8,7 @@ Setting up a Frontend API client outside a Swell app, keeping the shopper's sess
 | --- | --- |
 | A Swell app frontend | The scaffold's helpers, which already follow every rule here; see the `swell-app` skill, `references/frontend-storefront.md`. Do not create a second client. |
 | A browser, outside an app | `swell.init('<store-id>', '<public_key>')` once. swell-js keeps the session cookie itself. |
-| A server, outside an app | `swell.create('<store-id>', '<public_key>', options)` once per request, with a cookie adapter ("On a server"). `createStorefrontClient` from `@swell/apps-sdk/storefront` (install the `next` tag) builds the same swell-js client from `{ storeId, publicKey }` and an adapter of the same kind. |
+| A server, outside an app | `swell.create('<store-id>', '<public_key>', options)` once per request, with a cookie adapter ("On a server"). `createStorefrontClient` from `@swell/apps-sdk/storefront` (`npm install @swell/apps-sdk swell-js`) builds the same swell-js client from `{ storeId, publicKey }` and an adapter of the same kind. |
 | No JavaScript client | `https://<store-id>.swell.store/api/<path>` with `Authorization: Basic base64(<public_key>)` and the session headers below. |
 
 ## The session

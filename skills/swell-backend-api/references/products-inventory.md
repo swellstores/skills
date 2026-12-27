@@ -60,7 +60,7 @@ Archived variants stay in list results: pass `archived: { $ne: true }` on any re
 
 ## Categories
 
-**Put a product in categories with `categories: [{ parent_id: '<category id>' }]`** on the product; `category_id` sets its primary category and links it the same way. Each entry is a link in `/categories:products`. A category's own product list (`category.products`, the dashboard) reads the links; the `?category=<slug>` filter, which storefront category pages use, reads `category_index`, which the platform derives from them. **Don't write `category_index`**: writing it directly makes `?category=` match while creating no link, so the category's own product list stays empty. To take a product out of a category, `DELETE /categories:products/<link id>`, with the link's id from the product's `categories` (`GET /products/<id>?expand=categories`).
+**To put a product in categories, create it, then `PUT` `categories: [{ parent_id: '<category id>' }]` to it.** `category_id` sets its primary category and links it the same way, in the `POST` or a `PUT`. Each entry is a link in `/categories:products`. A category's own product list (`category.products`, the dashboard) reads the links; the `?category=<slug>` filter, which storefront category pages use, reads `category_index`, which the platform derives from them. **Don't write `category_index`**: writing it directly makes `?category=` match while creating no link, so the category's own product list stays empty. To take a product out of a category, `DELETE /categories:products/<link id>`, with the link's id from the product's `categories` (`GET /products/<id>?expand=categories`).
 
 ## Sales channels
 

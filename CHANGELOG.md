@@ -13,9 +13,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Changed
 - `swell-app`: cron functions and workflows that keep failing are auto-disabled too, in `references/functions.md`, "When a function does not run".
+- `swell-app`: `swell-astro` is the default template for storefront apps, and `--self-hosted` scaffolds any template for the developer's own Cloudflare account, in `references/frontend.md`, `references/frontend-storefront.md` and `SKILL.md`. The plain framework starters (`nextjs`, `astro`, `nuxt`, `react`, `hono`, `angular`) are gone. Corrected: `swell app push` builds a self-hosted frontend itself. Needs `@swell/cli` 2.9.62.
 
 ### Fixed
 - `swell-app` and `swell-backend-api`: the reserved sales channel slugs now include `openai`, `microsoft`, `etsy` and the built-in `agents`, in `references/channel-apps.md` and `references/products-inventory.md`.
+- `swell-frontend-api`: install `@swell/apps-sdk` without the `next` tag, in `references/clients-sessions.md`. `next` is still 2.0.0, older than `latest`.
+- `swell-app`: `swell app install` creates no storefront for a `storefront` app; only the first `swell app push` does, in the test environment. In live the merchant creates it in the dashboard. In `references/frontend-storefront.md`, "The storefront", and `references/app-publishing.md`.
+- `swell-backend-api` and `swell-themes`: create a product, then add its `categories` with a `PUT`, in `references/products-inventory.md` and `references/wave-migration.md`.
 
 ## [1.0.0] - 2026-12-17
 

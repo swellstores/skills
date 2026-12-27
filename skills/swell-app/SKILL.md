@@ -168,7 +168,7 @@ A web app connected to the installed app through Swell's signed request context;
 
 What decides whether it fits:
 
-- **Scaffold it from a Swell template** and build on its helpers and `@swell/apps-sdk`; do not hand-roll the connection. `swell-vinext` (the Next.js App Router API on Vite, rendered on the server) is the default for both kinds; `swell-react` is for a dashboard app rendered in the browser, with a small Worker for its endpoints.
+- **Scaffold it from a Swell template** and build on its helpers and `@swell/apps-sdk`; do not hand-roll the connection. `swell-vinext` (the Next.js App Router API on Vite, rendered on the server) is the default for a dashboard app and `swell-astro` for a storefront; `swell-react` is for a dashboard app rendered in the browser, with a small Worker for its endpoints.
 - **Every address of a frontend is public, and its server code holds the app's credentials.** A dashboard frontend is shown inside the dashboard and also answers at its own address to anyone. Pages and endpoints must check who is viewing — a store user, a customer or a visitor — before returning store data.
 - **Managed hosting has a fixed profile**: no custom variables, bindings or secrets, Vinext or React + Vite only, a package of up to 8 MiB. An app that needs more, secrets of its own included, can host its frontend in the developer's own Cloudflare account and stay an app. A site hosted anywhere else is not an app frontend.
 - A frontend can also have server endpoints, under `/app-api`. Work that must happen with nobody looking at the frontend — reacting to store events, schedules — belongs in a function.

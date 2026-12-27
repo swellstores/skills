@@ -14,12 +14,12 @@ The store's own site, written in code: the `frontend/` of a `storefront` app. Sw
 
 **There is no visual editor.** The dashboard's theme editor works on themes. In a code-based storefront, layout and content change in code and ship with a push.
 
-**Template.** Use `swell-vinext`. Product and category pages render on the server, so they arrive complete for shoppers and search engines, and the same server code can read the shopper's cart. `swell-react` renders in the browser only and is meant for dashboard apps.
+**Template.** Use `swell-astro`: a working storefront with a product list, product pages, a cart and Swell's checkout, and little code to change. Use `swell-vinext` when the storefront needs a lot of React. Both render pages on the server, so they arrive complete for shoppers and search engines, and the same server code can read the shopper's cart. `swell-react` renders in the browser only and is meant for dashboard apps.
 
 ## Set up
 
 ```bash
-swell create app <id> -t storefront --frontend swell-vinext -y
+swell create app <id> -t storefront --frontend swell-astro -y
 ```
 
 The scaffold sets `type: "storefront"` and `frontend.hosting: "managed"`. Configure `permissions` for the Backend operations the app actually uses before deployment — see `references/permissions.md`, including the case where no scopes are needed. The scaffold's `all` grants full store access; using only the Storefront client does not remove those Backend credentials.
@@ -32,8 +32,9 @@ The scaffold's README and demo page are written for every app type. Their `--sto
 
 A storefront is a record in the store: it has a name and an address, and it is served by one app at one version. The app is the code; the storefront is where that code is live.
 
-- **Created for you.** Installing a `storefront` app creates its first storefront in that environment. The merchant can add more storefronts on the same app from the Storefronts page of the dashboard.
-- **Per environment.** The storefront that `swell app push` updates lives in the test environment. The live environment gets its own when a version of the app is installed there — see `references/app-publishing.md`.
+- **Created for you on a push only.** The first `swell app push` of a `storefront` app installs it in the store's test environment and creates its storefront there; later pushes update that one.
+- **Made by hand in the live environment, and in other stores.** `swell app install` installs a version of the app there (`references/app-publishing.md`) but creates no storefront. Tell the merchant to create one with the app in that environment's dashboard, under **Online Store › Storefronts › New storefront**, and publish it. Installing a later version updates that storefront.
+- **More than one.** The merchant can add more storefronts on the same app from the Storefronts page of the dashboard.
 - **Its address.** In the test environment a storefront answers at `https://<storeId>--<storefrontId>.swell.store`. In the live environment the store's primary storefront answers at `https://<storeId>.swell.store` and on the merchant's domain, and any other storefront at an address with its own id. Which storefront is primary and which domain it uses are the merchant's settings in the dashboard, not something the app declares.
 - **Give people the storefront's address.** The same build also answers at the app address every frontend has, `https://<storeId>--<installedAppId>--app.swell.store`, but that is not the storefront: domains, the primary setting and the storefront's version do not apply there. The dashboard lists the storefront under Storefronts.
 - **It follows the installed version.** A storefront serves the version of the app installed in its environment, unless the merchant selects another version for that storefront in the dashboard.
@@ -54,7 +55,9 @@ Every request to the storefront comes from a shopper: a visitor, or a customer o
 
 ## Adapt the starter
 
-The scaffold's home page is a demonstration of three patterns. A storefront keeps the helpers, copies from two of the patterns and deletes the demonstration:
+`swell-astro` is a storefront already: `frontend/README.md` says what each file does. This reference names the files and helpers of `swell-vinext`; in Astro, `getStorefront()` is `Astro.locals.storefront`.
+
+Its home page is a demonstration of three patterns. A storefront keeps the helpers, copies from two of the patterns and deletes the demonstration:
 
 | Scaffold file | In a storefront |
 | --- | --- |
