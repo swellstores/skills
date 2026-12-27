@@ -13,6 +13,7 @@ versioning follows [SemVer](https://semver.org/).
 - `swell-storefront-extensions`: how a block looks while it loads, in `references/embeds.md`, "The block script". A skeleton shaped like the block (its heading, lines, tiles or table rows) shows at once instead of "Loading…" text or a spinner, in the text color at low opacity so it suits light and dark sections, with a gentle pulse that stops under `prefers-reduced-motion: reduce`, and `role="status"` with visually hidden text for screen readers.
 
 ### Changed
+- `swell-app`: cron functions and workflows that keep failing are auto-disabled too, in `references/functions.md`, "When a function does not run".
 - `swell-app`: `swell-astro` is the default template for storefront apps, and `--self-hosted` scaffolds any template for the developer's own Cloudflare account, in `references/frontend.md`, `references/frontend-storefront.md` and `SKILL.md`. The plain framework starters (`nextjs`, `astro`, `nuxt`, `react`, `hono`, `angular`) are gone. Corrected: `swell app push` builds a self-hosted frontend itself. Needs `@swell/cli` 2.9.62.
 
 ### Fixed
