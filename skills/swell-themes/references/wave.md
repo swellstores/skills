@@ -359,6 +359,10 @@ Menus written this way show in Wave's menu panel and the dashboard like any othe
 
 Optional. Its default export wraps every page and gets `site`, `settings` (`site.theme_settings`), `children` and `t`. On a page shared by every shopper it renders `children` exactly once. Same code rules and HTML checks as a section. From theme-core 1.2.0 it may place the page's left or right section group itself with `<GroupSlot place="left" />` (or `"right"`), rendered once when `site.groups.left` (or `.right`) names one; Wave then lays out no sidebar grid for that group. `children` holds the header and footer groups too, so a placed group sits beside the whole page.
 
+## Files at the root of the storefront — `theme/public/`
+
+`theme/public/agents.md` is served at `/agents.md`, for services that look for a file at a fixed address. Names end in `.md`, `.txt`, `.json` or `.xml`, with no folders, at most 64 KB each. HTML and scripts can't be served, and `robots.txt`, `llms.txt`, `llms.json`, `sitemap*.xml` and the `.md` copies of Wave's own pages are taken. The file is public, on a private store too, and goes live when the merchant publishes. An app can serve such a file with `storefront.files` instead (`swell-storefront-extensions`); the theme's file of the same name is used first.
+
 ## What Wave draws (theme-core 1.2.0)
 
 Wave draws a few things outside a theme's sections: the cart drawer, the line an add shows at once, cart loading and notices, search suggestions, the add button's Added state, the Added notification, the page-load bar, the cookie banner, the skip link and the sidebar grid. From `@swell/wave-theme-core` 1.2.0, on stores running Wave 1.0.19 or later, a theme can restyle all of them and draw most of them in its own markup, while Wave keeps the behavior (focus, keys, the cart's instant updates, consent rules, fetching, caching, Store access). Everything is opt-in: without the files, settings and hooks below, Wave's own pieces show as before. AGENTS.md's "Platform UI", "Cookie banner", "After adding to cart", "Cart drawer" and "Search suggestions" have the details.
