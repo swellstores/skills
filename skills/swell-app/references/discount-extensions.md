@@ -245,8 +245,18 @@ Step 4 writes the app's entry in `/settings/discounts.apps` with `enabled: true`
 
 - **A subscription asks the apps** as a cart does, with its plan answered in `product_discounts`. The apps decide what recurs.
 - **A subscription created from an order** keeps the order's `coupon_code` without a new check, and the apps answer for the subscription, which carries `order_id`.
+- **A discount driven by the app's own cart field repeats on renewals.** The app's fields on a cart are copied to its order and to the subscriptions the order creates, so the function gives the same discount to the subscription, and each renewal copies it. For a discount meant once, such as spent points, return `{}` when the merged record has a `product_id`.
 - **A subscription created through the API** with a code native coupons don't know needs an app's `type: "coupon"` entry, as a cart does.
 - **The orders and invoices a subscription makes** copy its `discounts`, `product_discounts`, `shipment_discount` and `coupon_code`; the apps are not asked for them. Entries of an app that no longer counts are left out of them. While no discount app counts, a copied code that native coupons don't know is dropped and the renewal goes through.
+
+## Spending a balance
+
+For points or another limited balance the app keeps, the discount function only prices the cart; the balance is taken when the order is placed.
+
+- **Take nothing on a cart.** Carts are recalculated often and abandoned, and two of a customer's carts can show the same balance. Give the discount only when the cart has a signed-in customer.
+- **Take it in a `before:order.submitted` hook** with `conditions: { draft: { $ne: true } }`, the last point where the app can refuse the order. Compare the order's entry with the cart's, because the balance may have changed since the shopper saw the total. Write the spend as a ledger entry that is unique per order (`data-models.md`, "Uniqueness"), then sum the entries again: when the balance is below zero, delete the entry and `throw req.reject(…)`. Taking first and checking after is what stops two orders placed at once from both spending it.
+- **Catch every error in that hook and turn it into a rejection.** Only a rejection stops the order.
+- **Give it back** on `order.canceled` and `order.refunded`. Hooks have no rollback: when the save fails after the hook ran, the entry stays without an order, so remove entries whose order doesn't exist.
 
 ## Failures and Apps Going Off
 

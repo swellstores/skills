@@ -48,7 +48,7 @@ export default {
 
 `req.data` on a route is the parsed body merged with the query params, with **query keys overwriting body keys**. When that precedence matters (security-sensitive handlers, conflicting names), use the layer-specific accessors:
 
-- `req.body` — the parsed JSON object, or the body as text when it is not JSON. A form-encoded body arrives converted to an object.
+- `req.body` — the parsed JSON object, or the body as text when it is not JSON. Its type is `SwellData | string`, so rule out the string before reading fields: `const body: SwellData = typeof req.body === 'string' ? {} : req.body;`. A form-encoded body arrives converted to an object.
 - `req.query` — URL parameters as `{ [key]: string }`.
 - `req.rawBody` — the body as text; "Signature verification" says when it is the caller's exact text.
 
