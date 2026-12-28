@@ -26,7 +26,7 @@ Not themes, and not this skill: a storefront written in code in the `frontend/` 
 
 ## Rebuilding an existing site: ask first
 
-When the user wants to move, copy, rebuild or match an existing website, **ask before building**, and ask in these terms. Wave's own rebuild asks the same questions.
+When the user wants to move, copy, rebuild or match an existing website, **ask before building**, and ask in these terms.
 
 1. **How close should it be?**
    - **Recreate it closely**: the same layout, sections, words, photos, logo, menus and products. Only for the user's own site, or one they have the rights to: confirm it.
@@ -34,7 +34,7 @@ When the user wants to move, copy, rebuild or match an existing website, **ask b
    - **Start from a theme**: one of Swell's themes, restyled to the brand.
 2. **In code, or in Wave's editor?**
    - **In code** (this skill): a theme app in a repo that a developer keeps, versions, hands to a client or sells, with sections of its own for whatever the source site does that Swell's sections don't.
-   - **In Wave's editor**, with no code: **Redesign this storefront…** in an empty agent chat, or **Rebuild a website** on a new storefront's start screen, takes the site's address and offers **Recreate it closely** or **Just take its look and feel**; **Upload theme** in the dashboard rebuilds a Shopify theme zip or a plain HTML site as a Wave storefront. All are billed as AI usage, and they change one storefront's files instead of producing a reusable theme.
+   - **In Wave's editor**, with no code: **Describe your store** on a new storefront's start screen, or **Redesign this storefront** in an empty agent chat, designs from a description and images; **Upload theme** in the dashboard rebuilds a Shopify theme zip or a plain HTML site as a Wave storefront. None of these copies a live website from its address: for that, use the code route. All are billed as AI usage, and they change one storefront's files instead of producing a reusable theme.
 3. **What data comes over, and from where?** Products, categories, images, menus, content pages and policies; which platform; and whether the user has admin access to it (for Shopify, an Admin API token) or only the public site.
 4. **What do the site's features need?** For each feature beyond display (loyalty, reviews, a store finder, chat, bookings): which service runs it today, what data must move with it (balances, reviews, locations), and whether an app in the Swell App Store already does it.
 
