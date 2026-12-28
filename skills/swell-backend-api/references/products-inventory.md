@@ -19,7 +19,7 @@ How a product's variants are generated from its options, and how stock is kept. 
 ```
 
 - **An option takes part** when it has `variant: true`, is not `active: false`, and has at least one value.
-- **An option with `required: false` also adds every combination without it.** The same two options give 6 variants when Color is not required: `S`, `M` and the four pairs. This applies to options after the first, and `required` defaults to false for an option with `input_type: 'toggle'`.
+- **An option with `required: false` also adds every combination without it.** The same two options give 6 variants when Color is not required: `S`, `M` and the four pairs. `required` defaults to false for an option with `input_type: 'toggle'`. A combination without any option value gets no variant.
 - **Generated variants are active, and the whole matrix is generated.** A source catalog that sells M only in Red goes live with combinations that never existed. Read the variants back and `PUT { active: false }` on each one the source lacks. A variant posted to `/products:variants` by hand needs a `name` and defaults to `active: false`.
 - **The limit is 5,000 combinations**, counted with the `required: false` branches. Over it the write is refused with an `INVALID` error on `options`, and a new product is not created.
 
